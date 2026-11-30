@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.17.1 – 2026-11-30 · Fix: mehrere Geräte nacheinander hinzufügen
+
+- Einstellungen → Geräte & Speicher: Nach „Hinzufügen“ blieb das Formular im Bearbeiten-Modus des gerade angelegten
+  Eintrags – ein zweites „Hinzufügen“ hätte ihn geändert statt einen neuen anzulegen, erst Neuladen half. Jetzt ist das
+  Formular danach wieder leer (Fokus auf „Name“), das Testergebnis nennt den gespeicherten Eintrag. Bearbeiten bleibt
+  wie bisher beim Eintrag.
+
 ## 3.17.0 – 2026-11-30 · Dateien-Schalter, Einfügen am iPhone, Speicher & Traffic, Geräte verwalten
 
 - **Datei-Explorer in den Einstellungen an/aus** (nur Superadmins): „Dateien (Datei-Explorer)“. Aus heißt: Seite weg aus

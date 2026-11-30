@@ -225,10 +225,10 @@
     return '';
   }
 
-  function testAnzeigen(t) {
+  function testAnzeigen(t, name = '') {
     const el = $('gr-test');
     el.className = 'gr-test ' + (t.ok ? 'ok' : 'fehler');
-    el.textContent = (t.ok ? '✓ ' : '✕ ') + T(t.ok ? t.text : t.fehler);
+    el.textContent = (t.ok ? '✓ ' : '✕ ') + (name ? `„${name}“: ` : '') + T(t.ok ? t.text : t.fehler);
   }
 
   async function testen() {
@@ -260,8 +260,10 @@
         toast(`${T('Gespeichert – aber der Test schlug fehl:')} ${T(r.test.fehler)}`, 'warn', 7000);
       } else toast(T('Gespeichert'), 'success');
       await geraeteLaden();
-      formFuellen(r.eintrag);
-      if (r.test) testAnzeigen(r.test);
+      // Neuer Eintrag → Formular wieder leer für den nächsten (vorher blieb es im Bearbeiten-Modus dieses Eintrags,
+      // ein zweites „Hinzufügen“ hätte ihn überschrieben). Bearbeiten → bleibt beim Eintrag.
+      if (d.id) formFuellen(r.eintrag); else { formLeeren(); $('gr-name').focus({ preventScroll: true }); }
+      if (r.test) testAnzeigen(r.test, d.id ? '' : r.eintrag.name);
       laden();
     } finally { k.disabled = false; k.removeAttribute('aria-busy'); }
   }
