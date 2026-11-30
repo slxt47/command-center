@@ -20,7 +20,36 @@ Konten ohne echtes Home (`/`, `/nonexistent`, Systemordner) und `root` ohne Supe
 | `dateien.schreiben` – Dateien ändern | Hochladen, neuer Ordner, Umbenennen, Löschen |
 
 Beide stehen standardmäßig in der Gruppe **Alle Angemeldeten** (bestehende Installationen bekommen sie beim Update
-einmalig dazu, danach frei änderbar). Abschalten für den ganzen Server: `"dateien": false` in `funktionen.json`.
+einmalig dazu, danach frei änderbar).
+
+### Nur für bestimmte Benutzer (3.17.0)
+
+Rechte hängen im Command Center immer an **Gruppen** – ein eigenes Rechte-Modell pro Benutzer gibt es bewusst nicht.
+Für „nur Anna darf Dateien“:
+
+1. **Benutzer → Gruppen → „Alle Angemeldeten“ bearbeiten** und „Dateien ansehen“ und „Dateien ändern“ abwählen.
+2. Den gewünschten Benutzern unter **Benutzer → Gruppen & Passwort** eine der Vorlagen geben:
+   - **Dateien** – ansehen und ändern (`dateien`, `dateien.schreiben`)
+   - **Dateien (nur ansehen)** – nur `dateien`
+
+Das gilt sofort (auch für offene Sitzungen). Die Ansicht **„Übersicht“ („Wer darf was?“)** zeigt je Benutzer, ob er
+die Rechte hat. Bestehende Installationen bekommen die beiden Vorlagen-Gruppen beim Update einmalig dazu; wer sie
+löscht, bekommt sie nicht wieder. Benutzerpflege (Recht „Benutzer verwalten“) darf die Gruppen nur vergeben, wenn sie
+die Dateien-Rechte selbst hat.
+
+## Ganz abschalten (Schalter)
+
+**Einstellungen → „Dateien (Datei-Explorer)“** (nur Superadmins). Aus heißt:
+
+- Die Seite **Dateien** verschwindet für alle aus Navigation, Suche (`⌘K`) und Übersicht.
+- **Jede** `/api/dateien/*`-Route antwortet `404` mit `{"error": "Der Datei-Explorer ist auf diesem Server abgeschaltet."}`
+  – auch für Superadmins, auch für Download-Links, die schon im Browser liegen. Geprüft wird nach Anmeldung und Recht,
+  aber **bevor** irgendetwas auf dem Dateisystem passiert.
+- Die Gruppenrechte bleiben gespeichert; „Wer darf was?“ weist darauf hin, dass sie gerade nicht wirken.
+
+Gespeichert wird in `/var/lib/linux-dashboard/funktionen.json` als `"dateien": false` (atomar geschrieben, übrige
+Einträge und die Dateirechte bleiben). Wer die Datei lieber von Hand pflegt, kann den Eintrag weiter selbst setzen;
+„an“ entfernt ihn wieder. Jede Änderung steht als `EINSTELLUNG`-Zeile im Auth-Protokoll.
 
 ## Funktionen
 
@@ -63,7 +92,9 @@ den Browser-Tab, roter Hinweis solange aktiv). Auch dann gilt:
    danach `realpath` im Helfer muss im Home liegen – Verknüpfungen aus dem Home hinaus (auch auf Dateien, die der
    Benutzer lesen dürfte) werden abgelehnt. Dateien werden mit `O_NOFOLLOW | O_NONBLOCK` geöffnet und müssen reguläre
    Dateien sein (FIFOs/Geräte blockieren nicht).
-3. **Server prüft Rechte** bei jeder Anfrage (`rechte.recht_fuer`: GET → `dateien`, POST → `dateien.schreiben`).
+3. **Server prüft Schalter und Rechte** bei jeder Anfrage, bevor er das Dateisystem anfasst: Schalter aus → 404,
+   sonst `rechte.recht_fuer` (GET → `dateien`, POST inkl. Hochladen → `dateien.schreiben`) → 403. Beweis:
+   `tests/test_dateien_rechte.py` (jede Route, mit und ohne Recht, Schalter an/aus).
 4. **CSRF:** Sitzungs-Cookie `SameSite=Strict`; Schreib-Anfragen nur als JSON (Formular-POSTs → 415), Hochladen nur mit
    Kopfzeile `X-CC-Datei: 1` (fremde Seiten bräuchten eine CORS-Vorabfrage, die nicht erlaubt ist); fremder
    `Origin` → 403. Drossel: 120 Schreib-Aktionen bzw. Downloads je Minute und IP.
@@ -89,6 +120,15 @@ Voraussetzung: `python3` auf dem Host (bei allen unterstützten Systemen vorhand
 | POST | `/api/dateien/umbenennen` | JSON `{pfad, name}` |
 | POST | `/api/dateien/loeschen` | JSON `{pfad}` |
 | POST | `/api/dateien/hochladen?pfad=&name=` | Rohdaten, Kopfzeile `X-CC-Datei: 1` |
+| POST | `/api/funktionen/dateien` | JSON `{aktiv: true\|false}` – Schalter, nur Superadmins (3.17.0) |
 
 Fehler kommen als `{error, code}` (`ausserhalb`, `verweigert`, `nicht_gefunden`, `existiert`, `geschuetzt`, `geheim`,
 `zu_gross`, `ungueltig` …).
+
+## Ordnergrößen (3.16.1)
+
+Nach dem Laden der Liste berechnet der Server den belegten Platz jedes Unterordners und des aktuellen Ordners – wie
+`du -s` (Blöcke, harte Links einmal, Verknüpfungen nicht verfolgt) und als der jeweilige Benutzer. Die Spalte zeigt
+„…“, bis die Werte da sind. Zeitlimit 25 s: bei riesigen Bäumen steht „mindestens“ bzw. ein „+“. Ordner ohne
+Leserecht werden übersprungen und gezählt. Endpunkt: `GET /api/dateien/groessen?pfad=…` (Recht `dateien`, 30/min).
+

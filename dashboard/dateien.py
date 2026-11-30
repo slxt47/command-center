@@ -262,6 +262,17 @@ def liste(ktx, pfad):
     return m
 
 
+GROESSEN_FRIST = 25
+
+
+def groessen(ktx, pfad):
+    """Belegter Platz des Ordners + je Unterordner (wie du -s), höchstens GROESSEN_FRIST Sekunden."""
+    p = normalisieren(pfad, ktx)
+    m, _ = einmal(ktx, {"op": "groessen", "pfad": p, "frist": GROESSEN_FRIST}, timeout=GROESSEN_FRIST + 15)
+    return {"pfad": m["pfad"], "groessen": m.get("groessen", {}), "gesamt": m.get("gesamt", 0),
+            "fertig": bool(m.get("fertig")), "unlesbar": int(m.get("unlesbar", 0))}
+
+
 def _bild_typ(kopf):
     if kopf.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"

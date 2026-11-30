@@ -11,7 +11,7 @@ Ohne Konfiguration ist das Command Center neutral. Wer zusätzliche Seiten nutzt
 | `profilbild_ebenen` | zusätzliches Profilbild aus Ebenen (`static/icons/profil/…`), `true` oder Beschriftung |
 | `iso_verzeichnisse` | Ziel für ISO-Downloads (erstes beschreibbares) |
 | `ntfy_senden` | Skript für Push-Meldungen bei Passwort-Ereignissen |
-| `dateien` | `false` schaltet den Datei-Explorer für alle ab (Standard: an, siehe [Dateien](dateien.md)) |
+| `dateien` | `false` schaltet den Datei-Explorer für alle ab (Standard: an). Seit 3.17.0 auch per Schalter unter Einstellungen – der schreibt genau diesen Eintrag (siehe [Dateien](dateien.md)) |
 
 Die Datei wird alle 30 Sekunden neu gelesen. Rechte: Seiten „Konten“, „Backups“, „IT-Tools“, „Codes“ entsprechen den
 gleichnamigen Rechten.

@@ -658,6 +658,12 @@ function _termRender() {
 // eingegeben werden — damit ist z. B. Strg+C oder Strg+Shift+→ mobil möglich.
 const _termMod = { ctrl: 0, alt: 0, shift: 0 };
 
+// 3.17.0: Touch-Gerät? Dann zeigt die Tastenleiste „Einfügen“ (CSS: .cc-touch .term-paste-btn). Am PC bleibt alles wie bisher.
+try {
+  if (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches))
+    document.documentElement.classList.add('cc-touch');
+} catch (_) { /* alter Browser */ }
+
 function termToggleMod(name) {
   _termMod[name] = (_termMod[name] + 1) % 3;
   _termPaintMods();
@@ -863,6 +869,7 @@ function showPage(page) {
 
   // Load page-specific data
   switch(page) {
+    case 'dashboard': if (window.speicherLaden) speicherLaden(); break;
     case 'processes': loadProcesses(); break;
     case 'terminal': termConnect(); termFocus(); loadTerminalInfo(); break;
     case 'updates': checkUpdates(); break;
@@ -1579,11 +1586,46 @@ async function termCopyAll() {
 
 // Einfügen: im Klammer-Einfüge-Modus (bash ≥ 4.4, vim) muss der Text markiert
 // werden, sonst führt die Shell mehrzeiligen Text sofort Zeile für Zeile aus.
+// 3.17.0: Start-/Endmarke im Text selbst entfernen – sonst könnte eingefügter Text den Block „verlassen“
+// und Befehle sofort ausführen (gleiches Vorgehen wie xterm.js).
 function termPasteText(text) {
   if (!text) return;
-  text = text.replace(/\r\n/g, '\r').replace(/\n/g, '\r');
+  text = text.replace(/\x1b\[20[01]~/g, '').replace(/\r\n/g, '\r').replace(/\n/g, '\r');
+  if (!text) return;
   if (_termScreen.bracketedPaste) _termSend('\x1b[200~' + text + '\x1b[201~');
   else _termSend(text);
+}
+
+// 3.17.0: „Einfügen“-Knopf (nur Touch-Geräte). iOS Safari bietet am Terminal kein Einfügen-Menü an: Die Eingabe läuft
+// über ein unsichtbares Textfeld außerhalb des Bildschirms, ein langer Druck auf die Ausgabe (kein Eingabefeld) zeigt
+// nur „Kopieren“ – es kommt nie ein paste-Ereignis. Darum liest der Knopf die Zwischenablage direkt (iOS fragt mit
+// einer „Einfügen“-Blase nach) und fällt sonst auf ein kleines Blatt mit echtem Textfeld zurück.
+async function termPasteBtn() {
+  let text = null;
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText();
+  } catch (_) { text = null; }      // abgelehnt, nicht erlaubt (HTTP) oder nicht unterstützt
+  if (text) { termPasteText(text); termFocus(); return; }
+  termPasteBlatt();
+}
+
+function termPasteBlatt() {
+  const d = document.getElementById('term-paste-dialog'), ta = document.getElementById('tpd-text');
+  if (!d || !ta) return;
+  if (!d._an) {
+    d._an = true;
+    d.addEventListener('click', (e) => { if (e.target.closest('[data-schliessen]') || e.target === d) d.close(); });
+    document.getElementById('tpd-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const t = ta.value;
+      d.close();
+      if (t) termPasteText(t);
+    });
+    d.addEventListener('close', () => { ta.value = ''; if (currentPage === 'terminal') termFocus(); });
+  }
+  ta.value = '';
+  d.showModal();
+  ta.focus({ preventScroll: true });
 }
 
 // ─── Mauszeiger-Meldung (htop, vim, mc) ───────────────
@@ -1723,6 +1765,9 @@ function termBindInput() {
 
   document.addEventListener('paste', (e) => {
     if (currentPage !== 'terminal') return;
+    // 3.17.0: Einfügen in andere Felder (Einfügen-Blatt, Tab-Namen) nicht ans Terminal umleiten
+    const ziel = e.target;
+    if (ziel && ziel !== kb && ziel.nodeType === 1 && (ziel.closest('dialog') || ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.isContentEditable)) return;
     e.preventDefault();
     termPasteText((e.clipboardData || window.clipboardData).getData('text'));
   });
@@ -1791,6 +1836,7 @@ async function initUserRole() {
   if (!pageAllowed(currentPage)) showPage('dashboard');
   loadPrefs();
   if (isSuperadmin()) lizenzLaden();
+  if (window.speicherStart) speicherStart();     // 3.17.0: Speicher & Traffic (static/speicher.js)
   _zielOeffnen();
 }
 
@@ -1841,6 +1887,62 @@ function lizenzKarte(s) {
       if (r && r.lizenz) { window._lizenz = r.lizenz; lizenzBalken(r.lizenz); lizenzKarte(r.lizenz); }
     });
   }
+}
+
+// 3.17.0: Datei-Explorer an/aus (nur Superadmins) – Server: POST /api/funktionen/dateien schreibt funktionen.json und sperrt
+// danach jede /api/dateien/*-Route. Wer ihn benutzen darf, regeln die Gruppenrechte „Dateien ansehen“/„Dateien ändern“.
+function _dateienSichtbarkeit() {
+  const b = document.getElementById('nav-btn-dateien');
+  const hidden = new Set((window._prefs && window._prefs.hidden_pages) || []);
+  if (b) b.style.display = pageAllowed('dateien') && !hidden.has('dateien') ? '' : 'none';
+  if (currentPage === 'dateien' && !pageAllowed('dateien')) showPage('dashboard');
+}
+async function dateienKarte() {
+  const an = document.getElementById('set-dateien-an'); if (!an) return;
+  const fu = window._funktionen || {};
+  an.checked = fu.dateien !== false;
+  document.getElementById('set-dateien-yn').textContent = an.checked ? 'JA' : 'NEIN';
+  if (!an._an) {
+    an._an = true;
+    an.addEventListener('change', async () => {
+      const err = document.getElementById('set-dateien-err'), soll = an.checked;
+      err.textContent = '';
+      if (!soll && !(await uiConfirm('Datei-Explorer für alle abschalten?\n\nDie Seite „Dateien“ verschwindet, und der Server lehnt jede Datei-Aktion ab – auch für Superadmins. Einschalten geht jederzeit wieder.', { danger: true, okLabel: 'Abschalten' }))) {
+        an.checked = true; return;
+      }
+      an.disabled = true;
+      const r = await api('/api/funktionen/dateien', { method: 'POST', body: JSON.stringify({ aktiv: soll }) });
+      an.disabled = false;
+      if (r && r.success) {
+        window._funktionen = r.funktionen || { ...fu, dateien: soll };
+        toast(soll ? 'Datei-Explorer eingeschaltet' : 'Datei-Explorer abgeschaltet', 'success');
+      } else {
+        err.textContent = (r && r.error) || 'Speichern fehlgeschlagen';
+      }
+      an.checked = (window._funktionen || {}).dateien !== false;
+      document.getElementById('set-dateien-yn').textContent = an.checked ? 'JA' : 'NEIN';
+      _dateienSichtbarkeit();
+      dateienKarte();
+    });
+    document.getElementById('set-dateien-rechte').addEventListener('click', () => {
+      if (window.benutzerAnsicht) window.benutzerAnsicht('gruppen');
+      showPage('users');
+    });
+  }
+  // Wer darf? „Alle Angemeldeten“ oder nur Mitglieder bestimmter Gruppen
+  const wer = document.getElementById('set-dateien-wer');
+  const g = await api('/api/gruppen');
+  if (!g || g.error || !g.gruppen) { wer.textContent = ''; return; }
+  const alle = new Set((g.gruppen.alle || {}).rechte || []);
+  if (alle.has('dateien')) {
+    wer.textContent = alle.has('dateien.schreiben') ? 'Zugriff: alle Angemeldeten dürfen Dateien im eigenen Home ansehen und ändern.'
+      : 'Zugriff: alle Angemeldeten dürfen Dateien im eigenen Home ansehen.';
+    return;
+  }
+  const zahl = (id) => Object.values(g.mitglieder || {}).filter((l) => l.includes(id)).length;
+  const mit = Object.entries(g.gruppen).filter(([id, x]) => id !== 'alle' && (x.rechte || []).includes('dateien'))
+    .map(([id, x]) => `${x.name} (${zahl(id)})`);
+  wer.textContent = mit.length ? `Zugriff: nur Superadmins und Mitglieder von ${mit.join(', ')}.` : 'Zugriff: nur Superadmins.';
 }
 
 // Direktlinks (seit 10.11.2026): /#konten/<app>, /#backups, /#werkzeuge, /#startseite … – auch über die Anmeldung
@@ -7194,7 +7296,8 @@ async function dbStatusLaden() {
 
 function renderSettings() {
   dbStatusLaden();
-  if (isSuperadmin()) lizenzLaden();
+  if (window.geraeteLaden) geraeteLaden();       // 3.17.0: Geräte & Speicher
+  if (isSuperadmin()) { lizenzLaden(); dateienKarte(); }
   spracheKarte();
   const p = window._prefs;
   if (!p) { loadPrefs().then(() => window._prefs && renderSettings()); return; }

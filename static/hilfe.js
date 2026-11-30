@@ -20,6 +20,28 @@
       <p>Kennzahlen (CPU, Arbeitsspeicher, Netzwerk, Datenträger) mit Mini-Verlauf und darunter Graphen der letzten 15 Minuten bis 24 Stunden.</p>
       <ul><li>Graphen: Zeigen zeigt Werte, Ziehen zoomt, Legende blendet Reihen aus, „Tabelle“ zeigt die Zahlen.</li>
       <li>Kachel antippen springt zum passenden Graphen.</li></ul>`, 'uebersicht'],
+    ['speicher', 'Speicher- und Traffic-Anzeige', [], `
+      <p>Die Karte <b>Speicher &amp; Traffic</b> in der Übersicht zeigt für jede eingetragene <b>Hetzner Storage Box</b> belegt, frei,
+      gesamt und Prozent, für jeden <b>Hetzner Cloud-Server</b> den ausgehenden Traffic des laufenden Monats gegen das Inklusiv-Volumen
+      und für <b>sonstige Geräte</b>, ob sie erreichbar sind.</p>
+      <ul><li><b>Stufen:</b> ab 80 % „Wird knapp“ (gelb), ab 90 % „Fast voll“ bzw. „Fast aufgebraucht“ (rot) – immer auch als Text.</li>
+      <li><b>Traffic</b> zählt Hetzner je Abrechnungsmonat; die Karte nennt das Datum, an dem er wieder bei 0 beginnt. Storage Boxes haben
+      bei Hetzner kein Traffic-Limit – dort steht „Traffic: unbegrenzt / von Hetzner nicht gemeldet“.</li>
+      <li><b>Aktuell:</b> Werte werden 5 Minuten zwischengespeichert (Geräte 1 Minute); „Aktualisieren“ holt sofort neu.</li>
+      <li><b>Fehler</b> stehen direkt in der Kachel, z. B. „Hetzner-API: Token ungültig (401)“ (Token falsch oder gelöscht), „nicht gefunden (404)“
+      (ID oder Typ falsch), „nicht erreichbar“ / „Zeitüberschreitung“ (Netz). Mit Recht „Geräte verwalten“ führt „Eintrag prüfen“ direkt zum Eintrag.</li>
+      <li>Sichtbar mit Recht <b>„Speicher &amp; Traffic ansehen“</b> (Superadmins immer).</li></ul>`],
+    ['geraete', 'Geräte hinzufügen', [], `
+      <p><b>Einstellungen → Geräte &amp; Speicher</b> (Recht „Geräte verwalten“, Standard nur Superadmins): Name, Typ, Hetzner-ID bzw. Host,
+      Token und „Im Dashboard anzeigen“.</p>
+      <ul><li><b>Token:</b> Hetzner Console → Projekt → Sicherheit → API-Tokens → Token mit <b>Leserechten</b> erzeugen. Derselbe Token gilt
+      für Cloud-Server und Storage Boxes.</li>
+      <li><b>ID:</b> die Zahl in der Adresse der Box bzw. des Servers in der Hetzner Console.</li>
+      <li><b>Sonstiges Gerät:</b> <code>nas.local:443</code> prüft eine TCP-Verbindung, <code>https://router.local</code> den HTTP-Status.</li>
+      <li><b>Verbindung testen</b> fragt die API, ohne zu speichern (z. B. „OK – Box backup01, 1 TB“). Speichern testet automatisch und warnt bei
+      Fehlern – gespeichert wird trotzdem.</li>
+      <li>Tokens liegen nur <b>verschlüsselt</b> auf dem Server und werden nie wieder angezeigt (nur <code>••••1234</code>).
+      Beim Bearbeiten das Token-Feld leer lassen = Token bleibt.</li></ul>`],
     ['system', 'Prozesse, Dienste, Updates', ['processes', 'services', 'updates'], `
       <ul><li><b>Prozesse:</b> sortierbar, Prozess beenden (Recht „Prozesse beenden“).</li>
       <li><b>Dienste:</b> systemd-Dienste suchen, starten, stoppen, neu starten.</li>
@@ -36,6 +58,12 @@
       <li><b>Ziehen</b> verschiebt Tabs; der Knopf neben „+“ stellt die Tabs <b>seitlich</b> (wird pro Benutzer gespeichert).</li>
       <li><b>Wer nicht Superadmin ist</b>, bekommt die Shell als eigener Linux-Benutzer – ohne <code>sudo</code>/<code>su</code> (technisch gesperrt).</li>
       <li>Kopieren: ${K('Strg')} + ${K('⇧')} + ${K('C')}, Einfügen: ${K('Strg')} + ${K('⇧')} + ${K('V')}.</li></ul>`],
+    ['terminal-iphone', 'Einfügen auf dem iPhone', ['terminal'], `
+      <p>Auf iPhone und iPad bietet Safari im Terminal kein „Einfügen“-Menü an. Dafür gibt es in der Tastenleiste (nur auf Touch-Geräten) den Knopf <b>Einfügen</b>.</p>
+      <ul><li><b>Einfügen</b> antippen – iOS zeigt eine kleine Blase „Einfügen“; antippen, und der Text landet im Terminal.</li>
+      <li>Lehnt der Browser ab (oder ist die Zwischenablage gesperrt), öffnet sich ein <b>Blatt mit Textfeld</b>: lange ins Feld tippen → „Einfügen“ → <b>Senden</b>.</li>
+      <li><b>Mehrzeiliger Text</b> kommt als ein Block an. bash und zsh führen ihn erst aus, wenn du ${K('⏎')} drückst (Bracketed Paste) – nichts läuft versehentlich los.</li>
+      <li>Mit Hardware-Tastatur geht auch ${K('⌘')} + ${K('V')}. Am PC bleibt alles wie gewohnt.</li></ul>`],
     ['dateien', 'Dateien (Datei-Explorer)', ['dateien'], `
       <p>Dateien am Server ansehen, herunterladen und – mit Recht „Dateien ändern“ – hochladen, Ordner anlegen, umbenennen und löschen.</p>
       <ul><li><b>Wer was sieht:</b> Benutzer ohne Superadmin-Rolle sehen <b>nur ihr eigenes Home-Verzeichnis</b>. Der Server greift dabei als ihr Linux-Benutzer zu – was die Dateirechte verbieten, geht auch hier nicht; Verknüpfungen aus dem Home hinaus werden nicht geöffnet.</li>
@@ -44,6 +72,12 @@
       <li>Hochladen per Knopf oder Ziehen auf die Liste; vorhandene Dateien werden nie überschrieben. Löschen fragt immer nach.</li></ul>
       <table><tr><td>${K('↑')} ${K('↓')}</td><td>Eintrag wählen</td></tr><tr><td>${K('Enter')}</td><td>öffnen</td></tr>
       <tr><td>${K('⌫')}</td><td>Ordner hoch</td></tr><tr><td>${K('F2')} / ${K('Entf')}</td><td>umbenennen / löschen</td></tr><tr><td>${K('/')}</td><td>im Ordner suchen</td></tr></table>`],
+    ['dateien-rechte', 'Dateien-Berechtigung', ['dateien'], `
+      <ul><li><b>Ganz abschalten</b> (Superadmins): Einstellungen → „Dateien (Datei-Explorer)“. Dann ist die Seite für alle weg, und der Server lehnt jede Datei-Aktion ab – auch für Superadmins.</li>
+      <li><b>Rechte:</b> „Dateien ansehen“ (ansehen, Vorschau, herunterladen) und „Dateien ändern“ (hochladen, Ordner anlegen, umbenennen, löschen). Der Server prüft beide bei jeder Aktion.</li>
+      <li><b>Standard:</b> die Gruppe „Alle Angemeldeten“ hat beide Rechte – jeder darf in seinem eigenen Home arbeiten.</li>
+      <li><b>Nur für bestimmte Benutzer:</b> Benutzer → Gruppen → „Alle Angemeldeten“ bearbeiten und beide Dateien-Rechte abwählen. Danach den gewünschten Benutzern die Gruppe <b>Dateien</b> oder <b>Dateien (nur ansehen)</b> geben. Gilt sofort.</li>
+      <li>Die Übersicht „Wer darf was?“ zeigt je Benutzer, ob er die Rechte hat.</li></ul>`],
     ['docker', 'Docker', ['docker', 'docker-detail'], `
       <ul><li><b>Container:</b> Status, Live-CPU/RAM, Start/Stopp/Neustart, Logs (live), Konsole, Dateien, Prozesse, Inspect.</li>
       <li><b>Container öffnen</b> zeigt oben vier Live-Kacheln (jede Sekunde) und im Tab „Stats“ Graphen der letzten 5 Minuten.</li>
@@ -68,8 +102,8 @@
       <li>Normaler Verkehr wird nicht gespeichert, nur Versuche (90 Tage).</li></ul>`, 'angriffe'],
     ['benutzer', 'Benutzer, Gruppen & Rechte', ['users'], `
       <p>Rechte vergibst du über <b>Gruppen</b>; ein Benutzer kann in mehreren sein. Ansicht „Übersicht“ zeigt als Tabelle, wer was darf.</p>
-      <ul><li><b>26 Rechte</b> in fünf Bereichen; mit ⚠ markierte sind kritisch (praktisch Root oder Zugang zu Geheimnissen).</li>
-      <li><b>Vorlagen:</b> Beobachter, Docker-Betreuer, Docker-Admin, System-Admin, Sicherheit, VM-Nutzer, Benutzerpflege, Werkzeuge, Tresor, „Alle Angemeldeten“.</li>
+      <ul><li><b>28 Rechte</b> in fünf Bereichen; mit ⚠ markierte sind kritisch (praktisch Root oder Zugang zu Geheimnissen).</li>
+      <li><b>Vorlagen:</b> Beobachter, Docker-Betreuer, Docker-Admin, System-Admin, Sicherheit, VM-Nutzer, Benutzerpflege, Werkzeuge, Tresor, Dateien, Dateien (nur ansehen), „Alle Angemeldeten“.</li>
       <li><b>Passwörter anderer Benutzer</b> setzt nur der <b>Inhaber</b> (ein festgelegter Superadmin).</li>
       <li>„Benutzerpflege“ darf nur Gruppen vergeben, deren Rechte sie selbst hat. Dienstkonten von Programmen sind geschützt.</li>
       <li>Der Server prüft jedes Recht bei jeder Aktion – das Menü blendet nur aus.</li></ul>`, 'benutzer'],

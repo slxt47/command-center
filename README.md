@@ -85,7 +85,8 @@ Ohne `curl | bash`: `git clone https://github.com/slxt47/command-center && cd co
 | [Installation & Update](docs/installation.md) | alle Optionen, Reverse-Proxy, Cloudflare Tunnel, Deinstallation |
 | [Konfiguration](docs/konfiguration.md) | `dashboard.env`, Zugriff, Ports, Superadmins, Inhaber |
 | [Benutzer & Rechte](docs/rechte.md) | Rechte, Gruppen, Inhaber, Terminal ohne Root |
-| [Dateien](docs/dateien.md) | Datei-Explorer: wer was sieht, Superadmin-Schreibschutz, Sicherheitsmodell |
+| [Dateien](docs/dateien.md) | Datei-Explorer: wer was sieht, Superadmin-Schreibschutz, Schalter, Rechte pro Benutzer, Sicherheitsmodell |
+| [Terminal](docs/terminal.md) | Tabs, Tastenleiste, Einfügen am iPhone/iPad |
 | [Schutz-Paket & Angriffs-Radar](docs/schutz.md) | fail2ban, IDS, automatische Sperren |
 | [Lizenz](docs/lizenz.md) | Schlüssel anfragen, eintragen, Ablauf |
 | [Optionale Funktionen](docs/funktionen.md) | eingebettete Apps, eigene Startseite, n8n (`funktionen.json`) |

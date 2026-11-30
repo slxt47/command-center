@@ -10,6 +10,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Python
         run: python3 -m py_compile server.py dashboard/*.py schutz/sbin/*.py schutz/lib/*.py
+      - name: Unit-Tests (je Datei eigener Prozess)
+        run: |
+          python3 -m pip install --quiet "cryptography>=38"
+          for t in tests/test_*.py; do python3 -m unittest "tests.$(basename "$t" .py)" -v; done
       - name: JavaScript
         run: for f in static/*.js; do node --check "$f"; done
       - name: Shell

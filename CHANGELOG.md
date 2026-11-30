@@ -1,5 +1,54 @@
 # Änderungen
 
+## 3.17.0 – 2026-11-30 · Dateien-Schalter, Einfügen am iPhone, Speicher & Traffic, Geräte verwalten
+
+- **Datei-Explorer in den Einstellungen an/aus** (nur Superadmins): „Dateien (Datei-Explorer)“. Aus heißt: Seite weg aus
+  Navigation, Suche und Übersicht, und der Server lehnt **jede** `/api/dateien/*`-Anfrage mit 404 ab – auch für
+  Superadmins, bevor etwas am Dateisystem passiert. Gespeichert als `"dateien": false` in `funktionen.json` (atomar,
+  übrige Einträge bleiben); Änderungen stehen im Auth-Protokoll. Die Karte zeigt, wer gerade Zugriff hat.
+- **Dateien nur für bestimmte Benutzer:** neue Gruppen-Vorlagen **Dateien** (ansehen + ändern) und **Dateien (nur
+  ansehen)**, bestehende Installationen bekommen sie einmalig. Weg: „Alle Angemeldeten“ die Dateien-Rechte nehmen und
+  einzelnen Benutzern eine der Gruppen geben – gilt sofort. „Wer darf was?“ weist darauf hin, wenn der Explorer aus ist.
+  Siehe [docs/dateien.md](docs/dateien.md).
+- **Einfügen im Terminal auf iPhone/iPad:** Safari bot dort nie „Einfügen“ an (die Eingabe läuft über ein unsichtbares
+  Feld, die Ausgabe ist kein Eingabefeld). Neu: Knopf **Einfügen** in der Tastenleiste (nur Touch-Geräte) – liest die
+  Zwischenablage, sonst öffnet sich ein Blatt zum Einfügen und Senden. Mehrzeiliger Text kommt mit Bracketed Paste als
+  ein Block an; Start-/Endmarken im Text werden entfernt. Am PC unverändert. Siehe [docs/terminal.md](docs/terminal.md).
+- Hilfe (de/en/es): neue Abschnitte „Dateien-Berechtigung“ und „Einfügen auf dem iPhone“.
+- **Speicher & Traffic + Geräte verwalten:**
+  - **Widget „Speicher & Traffic“ in der Übersicht:** für jede eingetragene Hetzner Storage Box belegt, frei, gesamt, Prozent
+    und Balken (ab 80 % „Wird knapp“, ab 90 % „Fast voll“ – immer auch als Text); für Hetzner Cloud-Server der ausgehende Traffic
+    des laufenden Monats gegen das Inklusiv-Volumen mit Datum der Zurücksetzung; für sonstige Geräte die Erreichbarkeit
+    (TCP oder HTTP-Status). Storage Boxes: „Traffic: unbegrenzt / von Hetzner nicht gemeldet“ statt erfundener Zahlen.
+    Fehler je Eintrag im Klartext („Hetzner-API: Token ungültig (401)“, „nicht erreichbar“ …), Leerzustand mit „Geräte hinzufügen“.
+  - **Einstellungen → Geräte & Speicher:** Einträge hinzufügen, bearbeiten, entfernen; „Verbindung testen“ ohne Speichern,
+    Speichern testet automatisch und warnt. Tokens nur maskiert (`••••1234`), leer lassen = unverändert.
+  - **Neue Rechte:** „Speicher & Traffic ansehen“ (`speicher`, auch in der Vorlage „Beobachter“) und
+    „Geräte verwalten“ (`geraete.verwalten`, ⚠ kritisch, Standard nur Superadmins).
+  - Hilfe (de/en/es): „Speicher- und Traffic-Anzeige“, „Geräte hinzufügen“. Doku: `docs/speicher-traffic.md`.
+
+  - `dashboard/geraete.py`: `/data/geraete.json` (0600, atomar); Tokens AES-256-GCM mit `/data/geraete.key` (0600, entsteht beim
+    ersten Gebrauch), Eintrags-ID als AAD. Tokens nie an den Browser, nie ins Protokoll (Auth-Protokoll `GERAETE` ohne Token).
+  - `dashboard/speicher.py`: Abfragen nur serverseitig an `api.hetzner.cloud`/`api.hetzner.com`, ohne Weiterleitungen/Proxy,
+    8 s Zeitlimit, max. 2 MB; parallel je Eintrag; Schnellspeicher-Cache 5 min (Geräte 1 min, Fehler 1 min), bei Änderung sofort
+    verworfen; Traffic aus einem früheren Monat wird neu geholt bzw. auf 0 gesetzt. Sonstige Geräte: link-local/Metadaten gesperrt.
+  - Endpunkte `GET /api/speicher`, `GET /api/geraete`, `POST /api/geraete/speichern|loeschen|testen` – in `recht_fuer()`,
+    JSON + Origin-Prüfung, Drossel 30/min.
+  - Unit-Tests `tests/test_speicher.py` (25 Tests, Fake-Hetzner auf 127.0.0.1); `DASH_HETZNER_TEST_BASIS` nur für Tests.
+
+  - Hetzner Console → Projekt → Sicherheit → API-Tokens → Token mit **Leserechten** erzeugen und in **Einstellungen → Geräte &
+    Speicher** bei jedem Eintrag einfügen (gleicher Token für Cloud-Server und Storage Box).
+
+## 3.16.1 – 2026-11-30 · Ordnergrößen im Datei-Explorer
+
+- **Ordner zeigen ihre echte Größe** (belegter Platz mit allen Unterordnern, gezählt wie `du -s`: harte Links nur
+  einmal, Verknüpfungen nicht verfolgt). Die Liste erscheint sofort, die Größen kommen danach (Spalte zeigt „…“);
+  Sortieren nach Größe berücksichtigt sie. Details: „Größe gesamt“ für den aktuellen Ordner, „Dateien direkt hier“
+  für die Dateien ohne Unterordner (vorher hieß das missverständlich „Dateien zusammen“).
+- Zeitlimit 25 s je Ordner – bei sehr großen Bäumen steht „mindestens“ bzw. ein „+“ hinter der Zahl. Ordner ohne
+  Leserecht werden übersprungen und gezählt angezeigt. Neuer Endpunkt `GET /api/dateien/groessen` (Recht `dateien`,
+  30/min), läuft wie alles im Explorer als der jeweilige Linux-Benutzer.
+
 ## 3.16.0 – 2026-11-30 · Datei-Explorer
 
 - **Neue Seite „Dateien“** (System): Ordner durchblättern mit Brotkrumen, Sortieren nach Name/Größe/Datum, versteckte

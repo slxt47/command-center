@@ -13,7 +13,8 @@ nutzt, legt /data/funktionen.json an (Beispiel: config/funktionen.beispiel.json)
   "profilbild_ebenen": false,                             zusätzliches Profilbild „Ebenen“ (eigene Grafik unter static/icons/profil)
   "iso_verzeichnisse": ["/var/lib/libvirt/images"],       Ziel für ISO-Downloads (erstes beschreibbares)
   "ntfy_senden": "/pfad/zu/ntfy-send.sh",                 Push bei Passwort-Ereignissen (optional)
-  "dateien": false                                        Datei-Explorer abschalten (Standard: an, 3.16.0)
+  "dateien": false                                        Datei-Explorer abschalten (Standard: an, 3.16.0;
+                                                          seit 3.17.0 auch per Schalter in den Einstellungen)
 }
 Eingebettete Apps laufen nur lokal (127.0.0.1:<port>); „host“ ist der Host-Header, den die App erwartet.
 """
@@ -50,6 +51,47 @@ def _laden():
 
 def daten():
     return _laden()[0]
+
+
+# Schalter, die Superadmins in den Einstellungen umlegen dürfen (3.17.0) – alles andere bleibt Handarbeit in der Datei
+SCHALTER = {"dateien"}
+
+
+def setzen(name, wert):
+    """Einen Schalter in funktionen.json setzen – übrige Einträge bleiben unverändert, atomar (tmp + rename).
+    Rechte der Datei bleiben erhalten (neu: 0600). Wirft ValueError bei unbekanntem Schalter, OSError beim Schreiben."""
+    if name not in SCHALTER or not isinstance(wert, bool):
+        raise ValueError(name)
+    with _lock:
+        try:
+            d = json.loads(DATEI.read_text(encoding="utf-8")) or {}
+            if not isinstance(d, dict):
+                raise ValueError("funktionen.json ist kein Objekt")
+            modus = DATEI.stat().st_mode & 0o777
+        except FileNotFoundError:
+            d, modus = {}, 0o600
+        if wert is True:
+            d.pop(name, None)                 # Standard ist „an“ – Datei bleibt so schlank wie vorher
+        else:
+            d[name] = False
+        tmp = DATEI.with_name(DATEI.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, modus)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(d, f, ensure_ascii=False, indent=2)
+                f.write("\n")
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(tmp, modus)
+            os.replace(tmp, DATEI)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+        _cache.update(t=time.time(), d=d, mtime=DATEI.stat().st_mtime)
+    return d
 
 
 def einbettungen():

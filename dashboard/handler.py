@@ -32,6 +32,8 @@ from dashboard import termtabs as _termtabs
 from dashboard import schnellspeicher as _sp
 from dashboard import funktionen as _funktionen
 from dashboard import dateien as _dateien
+from dashboard import geraete as _geraete
+from dashboard import speicher as _speicher
 from dashboard.base import NOVNC_DIR, SPICE_DIR, STATIC_DIR, _ns
 from dashboard.browsers import _browser_mgr
 from dashboard.consoles import _console_url, _kasm_client_inject, _proxy_mgr, _vmkasm_mgr, _ws_handshake_response, _ws_owner_for, _ws_port_for, _ws_recv, _ws_register, _ws_send
@@ -992,6 +994,11 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 self.send_json(_dateien.start(ktx))
             elif path == "/api/dateien/liste":
                 self.send_json(_dateien.liste(ktx, pfad))
+            elif path == "/api/dateien/groessen":
+                if _action_rate_limited("dateien-groessen", client_ip(self), max_hits=30):
+                    self.send_json({"error": "Zu viele Anfragen – kurz warten."}, 429)
+                    return
+                self.send_json(_dateien.groessen(ktx, pfad))
             elif path == "/api/dateien/vorschau":
                 self.send_json(_dateien.vorschau(ktx, pfad))
             elif path == "/api/dateien/bild":
@@ -1062,6 +1069,53 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             self.send_json(antwort)
         except _dateien.DateiFehler as e:
             self.send_json(*_dateien.antwort_fehler(e.code))
+
+    # ── Geräte für „Speicher & Traffic“ (3.17.0, dashboard/geraete.py + speicher.py) ──────────────────
+
+    def _geraete_post(self, path, raw_body):
+        """Speichern/Löschen/Testen. Tokens gehen nie zurück und nie ins Protokoll."""
+        if "application/json" not in (self.headers.get("Content-Type") or ""):
+            self.send_json({"error": "JSON erwartet"}, 415)
+            return
+        if _action_rate_limited("geraete", client_ip(self), max_hits=30):
+            self.send_json({"error": "Zu viele Aktionen — bitte kurz warten."}, 429)
+            return
+        try:
+            d = json.loads(raw_body or b"{}")
+            d = d if isinstance(d, dict) else {}
+        except ValueError:
+            self.send_json({"error": "Ungültiges JSON"}, 400)
+            return
+        wer, ip = self._get_session_user(), client_ip(self)
+        eid = str(d.get("id") or "")[:20] or None
+        try:
+            if path == "/api/geraete/loeschen":
+                alt = _geraete.finden(eid or "")
+                _geraete.loeschen(eid or "")
+                _speicher.ungueltig(eid)
+                log_auth_event("GERAETE", wer, ip, f"loeschen {eid} {(alt or {}).get('typ', '')}")
+                self.send_json({"success": True})
+                return
+            alt = _geraete.finden(eid) if eid else None
+            if eid and not alt:
+                self.send_json({"error": "Eintrag nicht gefunden"}, 404)
+                return
+            felder, token = _geraete.eingabe_pruefen(d, alt)
+            if path == "/api/geraete/testen":
+                # ohne Speichern: neuer Token aus dem Formular, sonst der gespeicherte (nur wenn Typ/Ziel-Art passen)
+                probe = dict(alt or {}, **felder, id=eid or "test")
+                if token is None and alt and alt.get("typ") not in _geraete.HETZNER:
+                    probe.pop("token", None)
+                self.send_json(_speicher.testen(probe, token))
+                return
+            e = _geraete.speichern(d, eid)
+            _speicher.ungueltig(e["id"])
+            test = _speicher.testen(e)
+            log_auth_event("GERAETE", wer, ip, f"{'aendern' if eid else 'anlegen'} {e['id']} {e['typ']}"
+                           + (" token-neu" if token else "") + ("" if test.get("ok") else " test-fehler"))
+            self.send_json({"success": True, "eintrag": _geraete.oeffentlich(e), "test": test})
+        except _geraete.Fehler as f:
+            self.send_json({"error": str(f)}, 400)
 
     # ── GET ──────────────────────────────────────────────────────────────────
 
@@ -1263,6 +1317,18 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         elif path == "/api/schnellspeicher":
             if self._require_superadmin(): return
             self.send_json(_sp.status())
+        elif path == "/api/speicher":
+            # Speicher & Traffic (3.17.0) – Recht „speicher“; Hetzner-Abfragen nur serverseitig, 5 min Cache
+            if self._require_superadmin(): return
+            _neu = parse_qs(parsed.query).get("neu", [""])[0] == "1"
+            if _neu and _action_rate_limited("speicher-neu", client_ip(self), max_hits=6):
+                _neu = False                      # zu oft „Aktualisieren“ → Cache benutzen statt Fehler
+            self.send_json({"eintraege": _speicher.uebersicht(neu=_neu),
+                            "verwalten": "geraete.verwalten" in self._rechte(), "jetzt": int(time.time())})
+        elif path == "/api/geraete":
+            # Geräte verwalten (3.17.0) – Recht „geraete.verwalten“; Tokens nur maskiert
+            if self._require_superadmin(): return
+            self.send_json({"geraete": _geraete.liste(), "typen": _geraete.TYPEN})
         elif path == "/api/lizenz":
             if self._require_superadmin(): return
             from dashboard import lizenz as _lz
@@ -2007,6 +2073,35 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             self.send_json(antwort, code)
             return
 
+        # Einstellungen → Datei-Explorer an/aus (3.17.0) – nur Superadmins (rechte.recht_fuer: None), eigene Herkunft, nur JSON
+        if path == "/api/funktionen/dateien":
+            if self._require_superadmin() or not self._dateien_herkunft_ok():
+                return
+            if "application/json" not in (self.headers.get("Content-Type") or ""):
+                self.send_json({"error": "JSON erwartet"}, 415)
+                return
+            if _action_rate_limited("funktionen", client_ip(self), max_hits=30):
+                self.send_json({"error": "Zu viele Aktionen — bitte kurz warten."}, 429)
+                return
+            try:
+                d = json.loads(raw_body or b"{}")
+            except ValueError:
+                d = None
+            if not isinstance(d, dict) or not isinstance(d.get("aktiv"), bool):
+                self.send_json({"error": "Erwartet: {\"aktiv\": true|false}"}, 400)
+                return
+            try:
+                _funktionen.setzen("dateien", d["aktiv"])
+            except ValueError:
+                self.send_json({"error": "funktionen.json ist beschädigt – bitte von Hand prüfen."}, 500)
+                return
+            except OSError as e:
+                self.send_json({"error": f"Konnte funktionen.json nicht schreiben: {e.strerror or e}"}, 500)
+                return
+            log_auth_event("EINSTELLUNG", self._get_session_user(), client_ip(self), "dateien " + ("an" if d["aktiv"] else "aus"))
+            self.send_json({"success": True, "funktionen": _funktionen.oeffentlich()})
+            return
+
         # n8n: Workflow ein/aus (3.2.0) und Server-Arzt fragen (3.3.0) – nur Superadmins, nur JSON
         if path in ("/api/automationen/schalten", "/api/automationen/frage", "/api/automationen/modus"):
             if self._require_superadmin():
@@ -2038,6 +2133,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 log_auth_event("N8N", self._get_session_user(), client_ip(self),
                                f"{'an' if d.get('aktiv') else 'aus'}:{str(d.get('id', ''))[:40]}")
             self.send_json(antwort, code)
+            return
+
+        # Geräte verwalten (3.17.0) – Recht „geraete.verwalten“ (rechte.recht_fuer), nur JSON von der eigenen Seite
+        if path in ("/api/geraete/speichern", "/api/geraete/loeschen", "/api/geraete/testen"):
+            if self._require_superadmin() or not self._dateien_herkunft_ok():
+                return
+            self._geraete_post(path, raw_body)
             return
 
         # Host-verändernde Endpunkte (VMs, Netzwerke, Storage, Dienste, Prozesse)

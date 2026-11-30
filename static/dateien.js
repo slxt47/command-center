@@ -9,7 +9,7 @@
   const lesen = (k) => { try { return sessionStorage.getItem(k); } catch { return null; } };
   const merken = (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* privat */ } };
   const st = {
-    info: null, pfad: '', daten: null, auswahl: null, suche: '', sort: 'name', ab: false,
+    info: null, pfad: '', daten: null, auswahl: null, suche: '', sort: 'name', ab: false, gr: null,
     versteckt: false, schreibmodus: false, verdrahtet: false, laedt: 0,
   };
   try { st.versteckt = localStorage.getItem('cc-da-versteckt') === '1'; } catch { /* privat */ }
@@ -21,6 +21,30 @@
   const zeit = (t) => (t ? new Date(t * 1000).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–');
   const verbinden = (a, b) => (a === '/' ? '/' + b : a + '/' + b);
   const url = (weg, pfad, extra = '') => `/api/dateien/${weg}?pfad=${encodeURIComponent(pfad)}${extra}`;
+  // Ordnergrößen (wie du -s) kommen nach der Liste extra – große Bäume dauern, die Liste soll nicht warten.
+  const grHier = () => (st.gr && st.gr.pfad === st.pfad ? st.gr : null);
+  const ordnerGroesse = (e) => { const g = grHier(); return g && g.groessen && g.groessen[e.name] != null ? g.groessen[e.name] : null; };
+  function groesseZelle(e) {
+    if (e.typ === 'link') return '–';
+    if (!istOrdner(e)) return esc(groesse(e.groesse));
+    const v = ordnerGroesse(e), g = grHier();
+    if (v != null) return esc(groesse(v)) + (g.fertig ? '' : '<span class="leise" title="Zeitlimit – mindestens so groß">+</span>');
+    return g && g.laeuft ? '<span class="leise" aria-label="wird berechnet">…</span>' : '–';
+  }
+  async function groessenLaden(pfad) {
+    st.gr = { pfad, laeuft: true };
+    const d = await api(url('groessen', pfad));
+    if (!st.gr || st.gr.pfad !== pfad) return;            // inzwischen woanders
+    st.gr = d && !d.error ? { pfad, laeuft: false, groessen: d.groessen, gesamt: d.gesamt, fertig: d.fertig, unlesbar: d.unlesbar }
+      : { pfad, laeuft: false, fehler: (d && d.error) || 'Fehler' };
+    if (st.pfad !== pfad) return;
+    document.querySelectorAll('#da-zeilen tr').forEach((tr) => {
+      const e = eintrag(tr.dataset.k), td = tr.querySelector('.da-sp-groesse');
+      if (e && td && istOrdner(e)) td.innerHTML = groesseZelle(e);
+    });
+    if (st.sort === 'groesse') zeichnen();
+    details();
+  }
 
   const SYM = {
     ordner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
@@ -116,6 +140,7 @@
     merken('cc-da-pfad', d.pfad);
     if (neuerOrdner) { st.suche = ''; $('da-suche').value = ''; }
     st.auswahl = auswahl && d.eintraege.some((e) => e.name === auswahl) ? auswahl : null;
+    if (neuerOrdner || !grHier() || !st.gr.laeuft) groessenLaden(d.pfad);
     krumen(); zeichnen(); details(); knoepfe();
     if (fokus) {
       const ziel = (st.auswahl && zeileKnopf(st.auswahl)) || document.querySelector('#da-zeilen .da-name');
@@ -155,8 +180,9 @@
     const q = st.suche.trim().toLowerCase();
     const l = st.daten.eintraege.filter((e) => (st.versteckt || !e.name.startsWith('.')) && (!q || e.name.toLowerCase().includes(q)));
     const f = st.ab ? -1 : 1;
+    const gr = (e) => (istOrdner(e) ? (ordnerGroesse(e) ?? -1) : e.groesse);
     const vgl = { name: (a, b) => a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' }),
-      groesse: (a, b) => (a.groesse - b.groesse) || vgl.name(a, b), zeit: (a, b) => (a.zeit - b.zeit) || vgl.name(a, b) };
+      groesse: (a, b) => (gr(a) - gr(b)) || vgl.name(a, b), zeit: (a, b) => (a.zeit - b.zeit) || vgl.name(a, b) };
     return l.sort((a, b) => (istOrdner(b) - istOrdner(a)) || f * vgl[st.sort](a, b));
   }
 
@@ -174,7 +200,7 @@
             ${gewaehlt ? 'aria-current="true"' : ''}><span class="da-sym">${symbol(e)}</span><span class="da-text">${esc(e.name)}</span>
             <span class="sr-only">${art}</span>${e.geheim ? '<span class="sr-only">Geheimnis</span>' : ''}</button>
             ${e.typ === 'link' ? `<span class="da-ziel">→ ${esc(e.ziel || '?')}</span>` : ''}</td>
-          <td class="da-sp-groesse zahl">${istOrdner(e) || e.typ === 'link' ? '–' : esc(groesse(e.groesse))}</td>
+          <td class="da-sp-groesse zahl">${groesseZelle(e)}</td>
           <td class="da-sp-zeit">${esc(zeit(e.zeit))}</td>
           <td class="da-sp-rechte"><code>${esc(e.rechte)}</code></td>
           <td class="da-sp-besitzer">${esc(e.besitzer)}</td></tr>`;
@@ -228,7 +254,11 @@
         <p class="da-pfadtext"><code>${esc(d.pfad)}</code></p></div></div>
         <dl class="da-werte">
           <dt>Einträge</dt><dd>${d.eintraege.length.toLocaleString('de-DE')}</dd>
-          <dt>Dateien zusammen</dt><dd>${esc(groesse(summe))}</dd>
+          <dt>Größe gesamt</dt><dd>${(() => { const g = grHier();
+            if (!g || g.laeuft) return '<span class="leise">wird berechnet …</span>';
+            if (g.fehler) return `<span class="leise">${esc(g.fehler)}</span>`;
+            return `${esc(groesse(g.gesamt))}${g.fertig ? '' : ' <span class="leise">(mindestens – Zeitlimit erreicht)</span>'}${g.unlesbar ? ` <span class="leise" title="Ordner ohne Leserecht sind nicht mitgezählt">(${g.unlesbar} Ordner ohne Leserecht)</span>` : ''}`; })()}</dd>
+          <dt>Dateien direkt hier</dt><dd>${esc(groesse(summe))}</dd>
           <dt>Besitzer</dt><dd>${esc(d.ordner.besitzer)} : ${esc(d.ordner.gruppe)}</dd>
           <dt>Rechte</dt><dd><code>${esc(d.ordner.rechte)}</code></dd>
           <dt>Schreiben</dt><dd>${schreibenHier() ? '<span class="pille gut">erlaubt</span>'
@@ -249,7 +279,7 @@
       <dl class="da-werte">
         <dt>Art</dt><dd>${esc(art)}${e.geheim ? ' · <span class="pille warn">Geheimnis</span>' : ''}</dd>
         ${e.typ === 'link' ? `<dt>Ziel</dt><dd><code>${esc(e.ziel || '?')}</code>${e.ziel_innen === false ? ' <span class="pille warn">außerhalb</span>' : ''}</dd>` : ''}
-        ${ordner ? '' : `<dt>Größe</dt><dd>${esc(groesse(e.groesse))}${e.groesse >= 1024 ? ` <span class="leise">(${e.groesse.toLocaleString('de-DE')} Byte)</span>` : ''}</dd>`}
+        ${ordner ? `<dt>Größe</dt><dd>${groesseZelle(e)}${ordnerGroesse(e) != null ? ' <span class="leise">(mit Unterordnern)</span>' : ''}</dd>` : `<dt>Größe</dt><dd>${esc(groesse(e.groesse))}${e.groesse >= 1024 ? ` <span class="leise">(${e.groesse.toLocaleString('de-DE')} Byte)</span>` : ''}</dd>`}
         <dt>Geändert</dt><dd>${esc(zeit(e.zeit))}</dd>
         <dt>Besitzer</dt><dd>${esc(e.besitzer)} : ${esc(e.gruppe)}</dd>
         <dt>Rechte</dt><dd><code>${esc(e.rechte)}</code></dd>

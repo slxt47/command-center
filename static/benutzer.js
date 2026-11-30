@@ -35,6 +35,13 @@
     zeichnen();
   }
   window.loadUsers = laden;
+  // 3.17.0: Einstellungen → „Rechte in der Benutzerverwaltung“ öffnet direkt die Gruppen
+  window.benutzerAnsicht = (a) => {
+    if (!['benutzer', 'gruppen', 'matrix'].includes(a)) return;
+    st.ansicht = a;
+    try { localStorage.setItem('cc-bg-ansicht', a); } catch { /* privat */ }
+    knoepfe();
+  };
 
   function verdrahten() {
     if (st.verdrahtet) return;
@@ -124,6 +131,7 @@
     const bereiche = [...new Set(st.g.katalog.map((r) => r.bereich))];
     const rv = new Map(leute.map((u) => [u.username, rechteVon(u)]));
     $('bg-inhalt').innerHTML = `<section class="card"><div class="card-header"><h2 class="card-title">Wer darf was?</h2><span class="card-zusatz">✓ = Recht vorhanden · ⚠ = kritisch</span></div>
+      ${(window._funktionen || {}).dateien === false ? '<p class="bg-leise bg-hinweis">Der Datei-Explorer ist in den Einstellungen abgeschaltet – „Dateien ansehen“ und „Dateien ändern“ wirken gerade für niemanden.</p>' : ''}
       <div class="ag-scroll bg-matrix-scroll" tabindex="0" role="region" aria-label="Rechte-Übersicht"><table class="process-table ag-tabelle bg-matrix">
       <thead><tr><th>Recht</th>${leute.map((u) => `<th class="bg-m-kopf">${esc(u.username)}</th>`).join('')}</tr></thead><tbody>` +
       bereiche.map((b) => `<tr class="bg-m-bereich"><th colspan="${leute.length + 1}">${esc(b)}</th></tr>` +

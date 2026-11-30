@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Command Center">
 <title>Linux Command Center</title>
 <link rel="stylesheet" href="/app.css?v=3.1.0">
-<link rel="stylesheet" href="/ui.css?v=3.16.0">
+<link rel="stylesheet" href="/ui.css?v=3.17.0">
 </head>
 <body>
 
@@ -216,6 +216,14 @@
           <div class="platte-hinweis" id="disk-root-hinweis" aria-live="polite"></div>
         </section>
       </div>
+
+      <!-- Speicher & Traffic (3.17.0): static/speicher.js, dashboard/speicher.py – Recht „speicher“ -->
+      <section class="card sp-karte" id="sp-karte" aria-labelledby="sp-t" hidden>
+        <div class="card-header"><h2 class="card-title" id="sp-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v4H3zM3 13h18v4H3z"/><path d="M7 9h.01M7 15h.01"/></svg>Speicher &amp; Traffic</h2>
+          <span class="kpi-zusatz" id="sp-stand" aria-live="polite"></span>
+          <button type="button" class="btn btn-sm" id="sp-neu" hidden>Aktualisieren</button></div>
+        <div id="sp-liste"><div class="loading-overlay"><span class="spinner"></span> Lade …</div></div>
+      </section>
 
       <div class="raster raster-2">
         <section class="card g-karte" aria-labelledby="g-last-t">
@@ -428,6 +436,20 @@
         </form>
       </dialog>
 
+      <!-- 3.17.0: Einfügen-Blatt – Rückfall, wenn der Browser die Zwischenablage nicht hergibt (iOS: abgelehnt/alt) -->
+      <dialog class="bg-dialog" id="term-paste-dialog" aria-labelledby="tpd-titel">
+        <form method="dialog" class="bg-dialog-form" id="tpd-form" novalidate>
+          <header><h2 id="tpd-titel">Text einfügen</h2><button type="button" class="bg-x" data-schliessen aria-label="Schließen">✕</button></header>
+          <div class="bg-dialog-inhalt">
+            <label class="bg-feld"><span>Text für das Terminal</span>
+              <textarea id="tpd-text" class="conn-input term-paste-feld" rows="5" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Lange ins Feld tippen → „Einfügen“"></textarea></label>
+            <small class="bg-leise">Mehrzeiliger Text kommt als ein Block an. Shells mit Bracketed Paste (bash, zsh) führen ihn erst aus, wenn du ⏎ drückst.</small>
+          </div>
+          <footer><span class="bg-luecke"></span>
+            <button type="button" class="btn" data-schliessen>Abbrechen</button><button type="submit" class="btn btn-primary" id="tpd-senden">Senden</button></footer>
+        </form>
+      </dialog>
+
       <!-- Quick commands bar -->
       <div class="term-quick-bar">
         <button class="term-quick" onclick="quickCmd('ls -la')">ls -la</button>
@@ -450,6 +472,8 @@
            anschließend über die Bildschirmtastatur getippte Zeichen. -->
       <div class="term-keys" id="term-keys">
         <div class="term-key-bar">
+          <!-- 3.17.0: nur auf Touch-Geräten sichtbar (iOS hat am Terminal kein „Einfügen“-Menü) -->
+          <button class="term-ctrl-btn term-paste-btn" id="term-paste-btn" type="button" onclick="termPasteBtn()" title="Aus der Zwischenablage einfügen">Einfügen</button>
           <button class="term-ctrl-btn mod" id="term-mod-ctrl"  onclick="termToggleMod('ctrl')">Strg</button>
           <button class="term-ctrl-btn mod" id="term-mod-shift" onclick="termToggleMod('shift')">Shift</button>
           <button class="term-ctrl-btn mod" id="term-mod-alt"   onclick="termToggleMod('alt')">Alt</button>
@@ -1030,10 +1054,54 @@
           <div class="set-actions"><button class="btn btn-primary" type="submit" form="set-lizenz-form">Eintragen</button>
             <a class="btn" href="https://lizenz.slxt.dev" target="_blank" rel="noopener noreferrer">Lizenz anfragen</a></div>
         </div>
+        <div class="card sa-only" id="set-dateien-karte">
+          <div class="card-header"><div class="card-title">Dateien (Datei-Explorer)</div></div>
+          <p class="set-hint">Aus: Die Seite „Dateien“ verschwindet für alle aus Menü, Suche und Übersicht, und der Server lehnt jede Datei-Aktion ab – auch für Superadmins.</p>
+          <label class="set-tab" for="set-dateien-an"><span>Datei-Explorer</span>
+            <span class="set-switch"><input type="checkbox" id="set-dateien-an" role="switch" checked><span class="set-slider"></span></span>
+            <span class="set-yn" id="set-dateien-yn" aria-hidden="true">JA</span></label>
+          <p class="set-hint set-dateien-wer" id="set-dateien-wer"></p>
+          <div id="set-dateien-err" class="set-err" role="alert"></div>
+          <div class="set-actions"><button class="btn" type="button" id="set-dateien-rechte">Rechte in der Benutzerverwaltung</button></div>
+        </div>
         <div class="card sa-only" id="set-db-karte">
           <div class="card-header"><div class="card-title">Datenbank (Schnellspeicher)</div></div>
           <p class="set-hint">Zwischenspeicher für langsame Abfragen (Meldungen, Docker-Listen). Hauptspeicher ist PostgreSQL (<code>cc_db</code>) mit laufender Kopie (<code>cc_db_replica</code>). Fällt die Haupt-Datenbank aus, liest das Command Center aus der Kopie; geht beides nicht, nimmt es SQLite – es geht nichts verloren.</p>
           <dl class="dk-kv" id="set-db"><dt>Status</dt><dd>lädt …</dd></dl>
+        </div>
+        <!-- Geräte & Speicher (3.17.0): static/speicher.js, dashboard/geraete.py – Recht „geraete.verwalten“ -->
+        <div class="card gr-karte" id="set-geraete-karte" hidden>
+          <div class="card-header"><h2 class="card-title" id="gr-h">Geräte &amp; Speicher</h2></div>
+          <p class="set-hint">Hetzner Storage Boxes, Cloud-Server und eigene Geräte für das Widget „Speicher &amp; Traffic“ der Übersicht. Tokens werden verschlüsselt auf dem Server gespeichert und nie wieder angezeigt – nur die letzten vier Zeichen.</p>
+          <ul class="gr-liste" id="gr-liste" aria-labelledby="gr-h"></ul>
+          <form class="set-form gr-form" id="gr-form" autocomplete="off" novalidate aria-labelledby="gr-titel">
+            <h3 class="gr-titel" id="gr-titel"></h3>
+            <label class="conn-label" for="gr-name">Name</label>
+            <input id="gr-name" class="conn-input" maxlength="40" required placeholder="z. B. Backup-Box">
+            <label class="conn-label" for="gr-typ">Typ</label>
+            <select id="gr-typ" class="conn-input">
+              <option value="storagebox">Hetzner Storage Box</option>
+              <option value="cloudserver">Hetzner Cloud-Server</option>
+              <option value="geraet">Sonstiges Gerät</option>
+            </select>
+            <label class="conn-label" for="gr-ziel" id="gr-ziel-label">Storage-Box-ID</label>
+            <input id="gr-ziel" class="conn-input" maxlength="300" required spellcheck="false" autocapitalize="off" aria-describedby="gr-ziel-hilfe">
+            <p class="gr-hilfe" id="gr-ziel-hilfe"></p>
+            <div id="gr-token-feld" class="set-form">
+              <label class="conn-label" for="gr-token">API-Token <span id="gr-token-zustand" class="set-state" translate="no"></span></label>
+              <input id="gr-token" type="password" class="conn-input" maxlength="300" autocomplete="new-password" spellcheck="false" aria-describedby="gr-token-hilfe">
+              <p class="gr-hilfe" id="gr-token-hilfe">Hetzner Console → Projekt → Sicherheit → API-Tokens: Token mit Leserechten. Derselbe Token gilt für Cloud-Server und Storage Boxes.</p>
+            </div>
+            <label class="gr-schalter"><span>Im Dashboard anzeigen</span>
+              <span class="set-switch"><input type="checkbox" id="gr-anzeigen" checked><span class="set-slider"></span></span></label>
+          </form>
+          <div id="gr-err" class="set-err" role="alert"></div>
+          <div id="gr-test" class="gr-test" role="status" aria-live="polite"></div>
+          <div class="set-actions">
+            <button class="btn btn-primary" type="submit" form="gr-form" id="gr-speichern">Hinzufügen</button>
+            <button class="btn" type="button" id="gr-testen">Verbindung testen</button>
+            <button class="btn" type="button" id="gr-abbrechen" hidden>Abbrechen</button>
+          </div>
         </div>
         <div class="card">
           <div class="card-header"><div class="card-title">Sichtbare Tabs</div></div>
@@ -2152,16 +2220,17 @@
 <script src="/icons/himmel.js" defer></script>
 <script src="/graph.js?v=3.14.0"></script>
 <script src="/bewegung.js?v=3.10.0"></script>
-<script src="/app.js?v=3.16.0"></script>
+<script src="/app.js?v=3.17.0"></script>
 <script src="/icons/passwort.js?v=1"></script>
 <script src="/konto.js?v=3.1.0"></script>
 <script src="/navigation.js?v=3.16.0"></script>
 <script src="/angriffe.js?v=3.10.0"></script>
-<script src="/benutzer.js?v=3.10.0"></script>
+<script src="/benutzer.js?v=3.17.0"></script>
 <script src="/docker-live.js?v=3.9.0"></script>
 <script src="/terminal-tabs.js?v=3.10.0"></script>
-<script src="/hilfe.js?v=3.16.0"></script>
-<script src="/dateien.js?v=3.16.0"></script>
+<script src="/hilfe.js?v=3.17.0"></script>
+<script src="/dateien.js?v=3.16.1"></script>
+<script src="/speicher.js?v=3.17.0"></script>
 
 </body>
 </html>

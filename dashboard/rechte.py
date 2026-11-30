@@ -34,6 +34,8 @@ RECHTE = [
     ("vms.eigene",           "Zugriff",    "Eigene virtuelle Maschinen", "VMs anlegen und eigene VMs bedienen (früher „Admin“)", False),
     ("dateien",              "Zugriff",    "Dateien ansehen",          "Datei-Explorer: eigenes Home-Verzeichnis ansehen und herunterladen (als eigener Linux-Benutzer)", False),
     ("dateien.schreiben",    "Zugriff",    "Dateien ändern",           "Im eigenen Home hochladen, Ordner anlegen, umbenennen, löschen", False),
+    ("speicher",             "System",     "Speicher & Traffic ansehen", "Widget der Übersicht: Belegung der Storage Boxes, Traffic der Cloud-Server, Erreichbarkeit von Geräten", False),
+    ("geraete.verwalten",    "System",     "Geräte verwalten",         "Storage Boxes, Cloud-Server und Geräte für „Speicher & Traffic“ eintragen – inkl. API-Tokens", True),
     ("prozesse.sehen",       "System",     "Prozesse ansehen",         "Seite Prozesse", False),
     ("prozesse.beenden",     "System",     "Prozesse beenden",         "Beliebige Prozesse auf dem Server beenden", True),
     ("dienste.sehen",        "System",     "Dienste ansehen",          "Seite Dienste (systemd)", False),
@@ -70,7 +72,8 @@ VORLAGEN = {
     "alle": ("Alle Angemeldeten", "Gilt automatisch für jeden, der sich anmelden kann.",
              ["browser", "verbindungen", "dateien", "dateien.schreiben"]),
     "beobachter": ("Beobachter", "Darf überall hineinschauen, aber nichts ändern.",
-                   ["prozesse.sehen", "dienste.sehen", "updates.sehen", "docker.sehen", "sicherheit.sehen", "benachrichtigungen"]),
+                   ["prozesse.sehen", "dienste.sehen", "updates.sehen", "docker.sehen", "sicherheit.sehen", "benachrichtigungen",
+                    "speicher"]),
     "docker-betreuer": ("Docker-Betreuer", "Container ansehen und neu starten – z. B. wenn eine Seite hängt.",
                         ["docker.sehen", "docker.steuern", "benachrichtigungen"]),
     "docker-admin": ("Docker-Admin", "Volle Docker-Verwaltung (entspricht Root!).", ["docker.sehen", "docker.steuern", "docker.verwalten", "benachrichtigungen"]),
@@ -81,6 +84,10 @@ VORLAGEN = {
     "benutzerpflege": ("Benutzerpflege", "Benutzer anlegen und Gruppen zuweisen – Passwörter setzt nur der Inhaber.", ["benutzer.sehen", "benutzer.verwalten"]),
     "werkzeuge": ("Werkzeuge", "IT-Tools, Mein Dashboard und Automationen.", ["werkzeuge", "startseite", "automationen"]),
     "tresor": ("Tresor", "Konten, 2FA-Codes und Backups (sehr vertraulich).", ["konten", "codes", "backups"]),
+    # 3.17.0: Dateien pro Benutzer – „Alle Angemeldeten“ die Dateien-Rechte nehmen und einzelnen Benutzern diese Gruppen geben
+    "dateien": ("Dateien", "Datei-Explorer im eigenen Home: ansehen, herunterladen, hochladen, umbenennen, löschen.",
+                ["dateien", "dateien.schreiben"]),
+    "dateien-lesen": ("Dateien (nur ansehen)", "Datei-Explorer im eigenen Home: nur ansehen und herunterladen.", ["dateien"]),
 }
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 
@@ -88,7 +95,7 @@ _ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 # ---------------------------------------------------------------- Speicher
 def _leer():
     return {"gruppen": {k: {"name": n, "beschreibung": b, "rechte": list(r)} for k, (n, b, r) in VORLAGEN.items()},
-            "mitglieder": {}, "angelegt": int(time.time()), "nachgeruestet": list(NACHRUESTEN)}
+            "mitglieder": {}, "angelegt": int(time.time()), "nachgeruestet": list(NACHRUESTEN) + list(GRUPPEN_NACHRUESTEN)}
 
 
 def _laden():
@@ -108,6 +115,8 @@ def _laden():
 
 # Neue Rechte, die bestehende Installationen einmalig für „Alle Angemeldeten“ bekommen (danach frei änderbar)
 NACHRUESTEN = {"dateien-3.16": ["dateien", "dateien.schreiben"]}
+# Neue Vorlagen-Gruppen, die bestehende Installationen einmalig bekommen (wer sie löscht, bekommt sie nicht wieder)
+GRUPPEN_NACHRUESTEN = {"dateien-gruppen-3.17": ["dateien", "dateien-lesen"]}
 
 
 def _nachruesten(d):
@@ -118,6 +127,15 @@ def _nachruesten(d):
             continue
         alle = d["gruppen"]["alle"].setdefault("rechte", [])
         alle.extend(r for r in rechte if r not in alle)
+        erledigt.append(k)
+        neu = True
+    for k, gids in GRUPPEN_NACHRUESTEN.items():
+        if k in erledigt:
+            continue
+        for gid in gids:
+            if gid not in d["gruppen"]:
+                n, b, r = VORLAGEN[gid]
+                d["gruppen"][gid] = {"name": n, "beschreibung": b, "rechte": list(r)}
         erledigt.append(k)
         neu = True
     if neu:
@@ -200,6 +218,8 @@ def recht_fuer(methode, pfad, query=""):
         if p.startswith("/api/startseite"): return "startseite"
         if p.startswith("/api/automationen"): return "automationen"
         if p.startswith("/api/dateien/"): return "dateien"
+        if p == "/api/speicher": return "speicher"                      # 3.17.0: Widget „Speicher & Traffic“
+        if p == "/api/geraete": return "geraete.verwalten"
         if p == "/api/einbettung":
             m = re.search(r"(?:^|&)app=([a-z]+)", query or "")
             from dashboard import funktionen
@@ -217,6 +237,8 @@ def recht_fuer(methode, pfad, query=""):
     if p.startswith("/api/startseite"): return "startseite"
     if p.startswith("/api/automationen"): return "automationen"
     if p.startswith("/api/dateien/"): return "dateien.schreiben"
+    if p.startswith("/api/funktionen/"): return None     # 3.17.0: Schalter in den Einstellungen – nur Superadmins
+    if p in ("/api/geraete/speichern", "/api/geraete/loeschen", "/api/geraete/testen"): return "geraete.verwalten"
     return None
 
 

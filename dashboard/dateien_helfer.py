@@ -16,6 +16,7 @@ import os
 import shutil
 import stat
 import sys
+import time
 
 P = json.loads(sys.argv[1])
 OUT = sys.stdout.buffer
@@ -342,8 +343,67 @@ def hochladen():
     kopf({"ok": True, "pfad": neu})
 
 
+def groessen():
+    """Belegter Platz (wie `du`: Blöcke × 512, harte Links nur einmal, Symlinks nicht folgen) für den Ordner und jeden
+    direkten Unterordner. Zeitlimit `frist` Sekunden – danach Teilergebnis mit fertig=False."""
+    rp = echt(P["pfad"])
+    if not os.path.isdir(rp):
+        raise Fehler("kein_ordner")
+    ende = time.monotonic() + min(float(P.get("frist", 25)), 60)
+    gesehen, n, unlesbar = set(), [0], [0]
+
+    def belegt(st):
+        if st.st_nlink > 1 and not stat.S_ISDIR(st.st_mode):
+            k = (st.st_dev, st.st_ino)
+            if k in gesehen:
+                return 0
+            gesehen.add(k)
+        return getattr(st, "st_blocks", 0) * 512 if hasattr(st, "st_blocks") else st.st_size
+
+    def baum(start):
+        summe, stapel = 0, [start]
+        while stapel:
+            d = stapel.pop()
+            try:
+                it = os.scandir(d)
+            except OSError:
+                unlesbar[0] += 1
+                continue
+            with it:
+                for e in it:
+                    n[0] += 1
+                    if n[0] % 2000 == 0 and time.monotonic() > ende:
+                        raise TimeoutError
+                    try:
+                        st = e.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    summe += belegt(st)
+                    if stat.S_ISDIR(st.st_mode):
+                        stapel.append(e.path)
+        return summe
+
+    ergebnis, gesamt, fertig = {}, belegt(os.stat(rp)), True
+    try:
+        with os.scandir(rp) as it:
+            eintraege = list(it)
+        for e in eintraege:
+            try:
+                st = e.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            g = belegt(st)
+            if stat.S_ISDIR(st.st_mode):
+                g += baum(e.path)
+                ergebnis[e.name] = g
+            gesamt += g
+    except TimeoutError:
+        fertig = False
+    kopf({"pfad": rp, "groessen": ergebnis, "gesamt": gesamt, "fertig": fertig, "unlesbar": unlesbar[0]})
+
+
 OPS = {"liste": liste, "lesen": lesen, "zip": zip_, "ordner": ordner, "umbenennen": umbenennen, "loeschen": loeschen,
-       "hochladen": hochladen}
+       "hochladen": hochladen, "groessen": groessen}
 
 try:
     os.umask(0o022)

@@ -1377,3 +1377,72 @@ button.da-krume:hover { background: var(--accent-ghost); color: var(--text-prima
 .da-dl-text p { margin: 0; }
 .da-dl-name { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .da-dl-name svg { width: 20px; height: 20px; flex: none; color: var(--red); }
+
+/* 3.17.0: Einfügen im Terminal – Knopf nur auf Touch-Geräten, Blatt als Rückfall */
+.term-paste-btn { display: none; border-color: var(--accent); color: var(--accent); font-family: var(--font-sans); font-weight: 600; }
+.cc-touch .term-paste-btn { display: inline-flex; align-items: center; }
+.term-paste-feld { min-height: 132px; font: 16px/1.4 var(--font-code, monospace); resize: vertical; }   /* 16px: iOS zoomt sonst */
+/* 3.17.0: Einstellungen → Dateien, Benutzer-Übersicht bei abgeschaltetem Explorer */
+.set-dateien-wer { margin: 12px 0 0; }
+.set-dateien-wer:empty { display: none; }
+.bg-hinweis { margin: 0 0 12px; }
+/* ═══ Speicher & Traffic (3.17.0, static/speicher.js) ══════════════════════════════════════════════════
+   Kacheln wie die Kennzahlen; Stufe steht immer auch als Text in der Pille (Form: Punkt/Raute), nie nur als Farbe. */
+.sp-karte { margin-bottom: 16px; }
+.sp-karte .card-header { margin-bottom: 10px; }
+.sp-karte .kpi-zusatz { margin-left: auto; }
+.sp-raster { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.sp-eintrag {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 16px 12px;
+  border-radius: 16px; background: var(--flaeche-2); border: 1px solid var(--border-dim);
+}
+.sp-eintrag[data-stufe="warn"] { border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
+.sp-eintrag[data-stufe="kritisch"], .sp-eintrag[data-stufe="fehler"] { border-color: color-mix(in srgb, var(--red) 45%, transparent); }
+.sp-kopf { display: flex; align-items: center; gap: 8px; min-width: 0; font: 600 var(--t-klein) var(--font-sans); color: var(--text-secondary); }
+.sp-kopf svg, .sp-leer > svg, .gr-zeile > svg { width: 16px; height: 16px; color: var(--accent); flex: none; }
+.sp-name { color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+.sp-typ { margin-left: auto; padding-left: 4px; font-weight: 500; font-size: var(--t-mini); color: var(--text-muted); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 10 auto; }
+.sp-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; margin-top: 4px; }
+.sp-wert { font: 800 28px/1.05 var(--font-anzeige); letter-spacing: -.03em; color: var(--text-primary); white-space: nowrap; }
+.sp-wert small { font-size: 15px; font-weight: 600; color: var(--text-secondary); margin-left: 2px; letter-spacing: 0; }
+.sp-balken.progress-track { margin: 6px 0 4px; }
+.sp-unter { font-size: var(--t-mini); color: var(--text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
+.sp-unter b { color: var(--text-primary); font-weight: 600; }
+.sp-unter.leise, .sp-fuss { color: var(--text-muted); }
+.sp-fuss { font-size: 11px; margin-top: auto; padding-top: 6px; }
+.sp-fehler { margin: 0; font-size: var(--t-klein); color: var(--text-primary); overflow-wrap: anywhere; }
+.sp-link { align-self: flex-start; background: none; border: 0; padding: 4px 0; min-height: var(--treffer); color: var(--accent);
+  font: 600 var(--t-klein) var(--font-sans); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.sp-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.sp-leer { display: flex; gap: 12px; align-items: flex-start; padding: 6px 2px; }
+.sp-leer > svg { width: 22px; height: 22px; margin-top: 2px; }
+.sp-leer b { font-size: var(--t-text); }
+.sp-leer p { margin: 4px 0 10px; font-size: var(--t-klein); color: var(--text-secondary); }
+#sp-neu[aria-busy="true"] { opacity: .6; pointer-events: none; }
+
+/* Einstellungen: Geräte & Speicher */
+.gr-karte { grid-column: 1 / -1; }
+.gr-liste { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; flex-direction: column; }
+.gr-zeile { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--border-dim); min-width: 0; flex-wrap: wrap; }
+.gr-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; }
+.gr-text b { font-size: var(--t-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-text > span { font-size: var(--t-mini); color: var(--text-muted); overflow-wrap: anywhere; }
+.gr-maske { font-family: var(--font-code); letter-spacing: .05em; color: var(--text-secondary); }
+.gr-knoepfe { display: flex; gap: 6px; margin-left: auto; }
+.gr-leer { color: var(--text-muted); font-size: var(--t-klein); padding: 8px 0; }
+.gr-form { max-width: 560px; }
+.gr-titel { font: 700 var(--t-text) var(--font-sans); margin: 8px 0 0; color: var(--text-primary); }
+.gr-hilfe { margin: 0; font-size: var(--t-mini); color: var(--text-muted); }
+.gr-schalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 8px;
+  padding: 0 12px; border-radius: 12px; background: var(--bg-input); font-size: var(--t-klein); cursor: pointer; max-width: 560px; }
+.gr-test { font-size: var(--t-klein); margin-top: 6px; min-height: 1.2em; color: var(--text-secondary); overflow-wrap: anywhere; }
+.gr-test.ok { color: var(--green); font-weight: 600; }
+.gr-test.fehler { color: var(--red); font-weight: 600; }
+#gr-form select.conn-input { min-height: 40px; }
+@media (max-width: 420px) {
+  .sp-eintrag { padding: 12px 12px 10px; }
+  .sp-wert { font-size: 24px; }
+  .gr-zeile { gap: 8px 10px; }
+  .gr-knoepfe .btn { min-height: 44px; }
+}
