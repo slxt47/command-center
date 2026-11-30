@@ -13,6 +13,7 @@ jobs:
       - name: Unit-Tests (je Datei eigener Prozess)
         run: |
           python3 -m pip install --quiet "cryptography>=38"
+          sudo mkdir -p /data && sudo chown "$(id -u)" /data      # dashboard/base.py legt /data beim Import an
           for t in tests/test_*.py; do python3 -m unittest "tests.$(basename "$t" .py)" -v; done
       - name: JavaScript
         run: for f in static/*.js; do node --check "$f"; done
