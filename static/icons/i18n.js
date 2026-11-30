@@ -39,7 +39,7 @@
     api.daten = d;
     vorbereiten(d);
   };
-  document.write(`<script src="/icons/sprache-${code}.js?v=1a438cd1fb"><\/script>`);
+  document.write(`<script src="/icons/sprache-${code}.js?v=ee8e7522ed"><\/script>`);
 
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
   let TEXTE = new Map(), MUSTER = [], EINHEITEN = [];

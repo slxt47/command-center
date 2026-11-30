@@ -18,7 +18,7 @@ from dashboard.base import DATA_DIR
 PREFS_FILE = DATA_DIR / "user_prefs.json"
 # Tabs, die ausgeblendet werden duerfen (Dashboard und Einstellungen bleiben immer)
 # Reihenfolge = Seitenleiste. Immer sichtbar (nicht ausblendbar): Übersicht, Einstellungen, Mein Konto.
-HIDEABLE_PAGES = ("startseite", "processes", "services", "updates", "terminal", "docker", "vms",
+HIDEABLE_PAGES = ("startseite", "processes", "services", "updates", "terminal", "dateien", "docker", "vms",
                   "connections", "browser", "security", "angriffe", "notifications", "users",
                   "konten", "codes", "backups", "automationen", "werkzeuge")
 SPRACHEN = ("de", "en", "es")   # wie SPRACHEN in static/icons/i18n.js

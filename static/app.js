@@ -827,7 +827,7 @@ function isSuperadmin() { return window._userRole === 'superadmin'; }
 const _SEITEN_RECHT = { processes: 'prozesse.sehen', services: 'dienste.sehen', updates: 'updates.sehen', terminal: 'terminal',
   docker: 'docker.sehen', security: 'sicherheit.sehen', angriffe: 'sicherheit.sehen', notifications: 'benachrichtigungen',
   users: 'benutzer.sehen', startseite: 'startseite', automationen: 'automationen', werkzeuge: 'werkzeuge', backups: 'backups',
-  konten: 'konten', codes: 'codes', connections: 'verbindungen', browser: 'browser' };
+  konten: 'konten', codes: 'codes', connections: 'verbindungen', browser: 'browser', dateien: 'dateien' };
 window._rechte = new Set();
 function hatRecht(r) { return isSuperadmin() || window._rechte.has(r); }
 function pageAllowed(page) {
@@ -835,6 +835,7 @@ function pageAllowed(page) {
   const fu = window._funktionen;
   if (fu && ['konten', 'backups', 'werkzeuge', 'codes'].includes(page) && !(fu.einbettungen || {})[page]) return false;
   if (fu && (page === 'startseite' || page === 'automationen') && !fu[page]) return false;
+  if (fu && page === 'dateien' && fu.dateien === false) return false;     // 3.16.0: abschaltbar in funktionen.json
   if (isSuperadmin()) return true;
   if (page === 'vms') return roleAtLeast('admin') || (window._vmAccess | 0) > 0;
   if (_SEITEN_RECHT[page]) return window._rechte.has(_SEITEN_RECHT[page]);
@@ -873,6 +874,7 @@ function showPage(page) {
     case 'docker': loadDocker(); break;
     case 'security': loadSecurity(); break;
     case 'angriffe': if (window.angriffeLaden) angriffeLaden(); break;
+    case 'dateien': if (window.dateienLaden) dateienLaden(); break;
     case 'notifications': loadNotifications(); break;
     case 'settings': renderSettings(); break;
     case 'hilfe': if (window.hilfeLaden) hilfeLaden(); break;
@@ -1042,7 +1044,7 @@ document.addEventListener('DOMContentLoaded', () => {
     knopf.disabled = false;
     if (!r || r.error) { if (typeof toast === 'function') toast((r && r.error) || 'Frage konnte nicht gestellt werden', 'error'); return; }
     feld.value = '';
-    if (typeof toast === 'function') toast('Ben hat die Frage – Antwort kommt in 1–3 Minuten unter Benachrichtigungen.', 'success', 6000);
+    if (typeof toast === 'function') toast('Jarvis hat die Frage – Antwort kommt in 1–3 Minuten unter Benachrichtigungen.', 'success', 6000);
   });
 });
 
@@ -1770,13 +1772,13 @@ async function initUserRole() {
   // Benutzerverwaltung und Docker nur für Superadmins sichtbar (Buttons starten
   // versteckt — Docker-Zugriff über den Socket ist faktisch Root auf dem Host)
   for (const p of ['users', 'docker', 'security', 'angriffe', 'notifications', 'startseite', 'konten', 'backups', 'werkzeuge', 'codes', 'automationen',
-                   'processes', 'services', 'updates', 'terminal']) {
+                   'processes', 'services', 'updates', 'terminal', 'dateien']) {
     const b = document.getElementById(`nav-btn-${p}`);
     if (b && pageAllowed(p)) b.style.display = '';
   }
   // Aktions-Knöpfe mit data-recht="…" nur zeigen, wenn das Recht da ist (3.8.0)
   document.querySelectorAll('[data-recht]').forEach(el => { if (!hatRecht(el.dataset.recht)) el.style.display = 'none'; });
-  for (const page of [..._SUPERADMIN_PAGES, ..._ADMIN_PAGES, 'connections', 'browser']) {
+  for (const page of [..._SUPERADMIN_PAGES, ..._ADMIN_PAGES, 'connections', 'browser', 'dateien']) {
     if (pageAllowed(page)) continue;
     const btn = document.getElementById(`nav-btn-${page}`);
     if (btn) btn.style.display = 'none';
@@ -7130,7 +7132,7 @@ function renderNotifications() {
 // ─── Einstellungen (seit 19.10.2026) ─────────────────────────────────
 // Backend: dashboard/prefs.py, GET/POST /api/prefs. Tabs ausblenden ist rein
 // optisch (Rechte regelt die Rolle); SSH-Geheimnisse kommen nie zurück zum Browser.
-const _TAB_LABELS = { processes: 'Prozesse', terminal: 'Terminal', updates: 'Updates', vms: 'Virtuelle Maschinen',
+const _TAB_LABELS = { processes: 'Prozesse', terminal: 'Terminal', dateien: 'Dateien', updates: 'Updates', vms: 'Virtuelle Maschinen',
   docker: 'Docker', services: 'Dienste', connections: 'Verbindungen', browser: 'Browser',
   security: 'Sicherheit & Sperren', notifications: 'Benachrichtigungen', users: 'Benutzer', startseite: 'Mein Dashboard',
   konten: 'Konten', backups: 'Backups', werkzeuge: 'IT-Tools', codes: 'Codes', automationen: 'Automationen', angriffe: 'Angriffe' };

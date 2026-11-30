@@ -153,7 +153,7 @@ def automation_schalten(wid, aktiv):
 
 
 def arzt_fragen(frage, benutzer):
-    """Frage an Ben (Server-Arzt) (Claude-Agent, nur lesen) über den n8n-Webhook stellen. Rückgabe (antwort, code).
+    """Frage an Jarvis (Server-Arzt) (Claude-Agent, nur lesen) über den n8n-Webhook stellen. Rückgabe (antwort, code).
     Die Antwort kommt asynchron per ntfy (Thema n8n → Benachrichtigungen) und als Bericht in Obsidian."""
     frage = " ".join(str(frage or "").split())[:1500]
     if len(frage) < 5:
@@ -177,7 +177,7 @@ def arzt_fragen(frage, benutzer):
 
 def bin_weg(aktion, tage=7):
     """Bin-weg-Modus (3.4.0) über den n8n-Webhook lesen/setzen. aktion: "abfrage" | "an" | "aus". Rückgabe (antwort, code).
-    Wirkung (in n8n/Helfer): nur Prio-5-Meldungen pushen, Ben darf mehr selbst reparieren, Jarvis ruft weiter an."""
+    Wirkung (in n8n/Helfer): nur Prio-5-Meldungen pushen, Jarvis darf mehr selbst reparieren und ruft weiter an."""
     if aktion not in ("abfrage", "an", "aus"):
         return {"error": "Unbekannte Aktion"}, 400
     try:

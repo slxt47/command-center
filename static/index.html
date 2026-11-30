@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Command Center">
 <title>Linux Command Center</title>
 <link rel="stylesheet" href="/app.css?v=3.1.0">
-<link rel="stylesheet" href="/ui.css?v=3.15.0">
+<link rel="stylesheet" href="/ui.css?v=3.16.0">
 </head>
 <body>
 
@@ -68,6 +68,10 @@
         <button id="nav-btn-terminal" class="nav-item" type="button" onclick="showPage('terminal')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
           <span class="nav-label">Terminal</span><span class="nav-tooltip" aria-hidden="true">Terminal</span>
+        </button>
+        <button id="nav-btn-dateien" class="nav-item" type="button" onclick="showPage('dateien')" style="display:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>
+          <span class="nav-label">Dateien</span><span class="nav-tooltip" aria-hidden="true">Dateien</span>
         </button>
       </div>
       <div class="nav-gruppe" role="group" aria-label="Container & VMs">
@@ -872,16 +876,16 @@
           </select>
           <button class="btn btn-primary" type="button" id="au-weg-knopf" disabled>Einschalten</button>
         </div>
-        <p class="au-frage-hinweis">Für Urlaub: nur noch Kritisches pusht, Ben darf kritische Fälle selbst reparieren, Jarvis ruft weiterhin an. Schaltet sich zum gewählten Datum selbst aus.</p>
+        <p class="au-frage-hinweis">Für Urlaub: nur noch Kritisches pusht, Jarvis darf kritische Fälle selbst reparieren und ruft weiterhin an. Schaltet sich zum gewählten Datum selbst aus.</p>
       </section>
       <section class="au-block au-frage" aria-labelledby="au-h-f">
-        <h2 class="au-titel" id="au-h-f">Ben fragen</h2>
+        <h2 class="au-titel" id="au-h-f">Jarvis fragen</h2>
         <form id="au-frage-form" class="au-frage-form">
-          <label for="au-frage" class="sr-only">Frage an Ben, den Server-Arzt</label>
+          <label for="au-frage" class="sr-only">Frage an Jarvis (Server-Arzt)</label>
           <textarea id="au-frage" rows="2" maxlength="1500" placeholder="z. B. Warum ist Nextcloud gerade langsam?" required></textarea>
           <button class="btn btn-primary" type="submit" id="au-frage-knopf">Fragen</button>
         </form>
-        <p class="au-frage-hinweis">Ben, dein Server-Arzt (ein Claude-Agent), schaut sich den echten Serverzustand an (nur lesen, ändert nichts). Die Antwort kommt nach 1–3 Minuten unter Benachrichtigungen (Thema n8n) und als Bericht in Obsidian.</p>
+        <p class="au-frage-hinweis">Jarvis (als Server-Arzt, ein Claude-Agent) schaut sich den echten Serverzustand an (nur lesen, ändert nichts). Die Antwort kommt nach 1–3 Minuten unter Benachrichtigungen (Thema n8n) und als Bericht in Obsidian.</p>
       </section>
       <section class="au-block" aria-labelledby="au-h-l">
         <h2 class="au-titel" id="au-h-l">Letzte Läufe</h2>
@@ -1141,6 +1145,108 @@
           <footer><button type="button" class="btn btn-danger" id="bg-dg-loeschen">Gruppe löschen</button><span class="bg-luecke"></span><button type="button" class="btn" data-schliessen>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></footer>
         </form>
       </dialog>
+    </div>
+
+    <!-- ══════════ DATEIEN (Datei-Explorer, seit 3.16.0 – dateien.js, dashboard/dateien.py) ══════════ -->
+    <div id="page-dateien" class="page">
+      <div class="header-bar">
+        <div>
+          <h1 class="header-title"><span>Dateien</span></h1>
+          <div class="header-meta" style="margin-top:8px">
+            <span class="kopf-pille" id="da-bereich"><span class="status-dot"></span><b>Lade …</b></span>
+            <span class="kopf-pille" id="da-als"></span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn" type="button" id="da-schreibmodus" hidden aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Schreiben erlauben</span></button>
+          <button class="btn" type="button" id="da-neu-ordner" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>Neuer Ordner</button>
+          <button class="btn btn-primary" type="button" id="da-hochladen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Hochladen</button>
+          <input type="file" id="da-datei" multiple class="sr-only" tabindex="-1" aria-hidden="true">
+        </div>
+      </div>
+
+      <div class="da-warnung" id="da-warnung" role="status" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+        <span><b>Schreibmodus aktiv:</b> Änderungen geschehen als root. Systemordner und Geheimnis-Dateien bleiben gesperrt.</span>
+        <button type="button" class="btn btn-sm" id="da-schreibmodus-aus">Beenden</button>
+      </div>
+      <div class="da-fortschritt" id="da-fortschritt" hidden><span id="da-fortschritt-text"></span><div class="progress-track"><div class="progress-fill" id="da-fortschritt-balken" style="width:0%"></div></div></div>
+
+      <section class="card da-karte" aria-labelledby="da-titel">
+        <h2 class="sr-only" id="da-titel">Ordnerinhalt</h2>
+        <div class="da-leiste">
+          <nav class="da-pfad" aria-label="Pfad"><ol id="da-krumen"></ol></nav>
+          <div class="da-werkzeuge">
+            <label class="da-suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">In diesem Ordner suchen</span><input type="search" id="da-suche" placeholder="In diesem Ordner suchen" autocomplete="off" spellcheck="false"></label>
+            <button type="button" class="sec-chip" id="da-versteckt" aria-pressed="false">Versteckte</button>
+            <button type="button" class="btn btn-sm da-rund" id="da-neu-laden" aria-label="Neu laden" title="Neu laden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+          </div>
+        </div>
+        <div class="da-raster">
+          <div class="da-liste" id="da-liste">
+            <table class="da-tabelle">
+              <thead><tr>
+                <th scope="col" class="da-sp-name" aria-sort="ascending"><button type="button" data-sort="name">Name</button></th>
+                <th scope="col" class="da-sp-groesse zahl"><button type="button" data-sort="groesse">Größe</button></th>
+                <th scope="col" class="da-sp-zeit"><button type="button" data-sort="zeit">Geändert</button></th>
+                <th scope="col" class="da-sp-rechte">Rechte</th>
+                <th scope="col" class="da-sp-besitzer">Besitzer</th>
+              </tr></thead>
+              <tbody id="da-zeilen"></tbody>
+            </table>
+            <p class="da-leer" id="da-leer" hidden></p>
+            <p class="da-tastatur" id="da-tastatur">↑ ↓ wählen · Enter öffnen · Rücktaste: Ordner hoch · F2 umbenennen · Entf löschen · / suchen</p>
+          </div>
+          <aside class="da-detail" id="da-detail" aria-label="Details"></aside>
+        </div>
+      </section>
+
+      <dialog class="bg-dialog" id="da-dialog-name" aria-labelledby="da-dn-titel">
+        <form method="dialog" class="bg-dialog-form" id="da-form-name" novalidate>
+          <header><h2 id="da-dn-titel">Neuer Ordner</h2><button type="button" class="bg-x" data-schliessen aria-label="Schließen">✕</button></header>
+          <div class="bg-dialog-inhalt">
+            <label class="bg-feld"><span>Name</span><input class="conn-input" id="da-dn-name" maxlength="255" autocomplete="off" spellcheck="false" required></label>
+            <p class="bg-fehler" id="da-dn-fehler" role="alert" hidden></p>
+          </div>
+          <footer><button type="button" class="btn" data-schliessen>Abbrechen</button><button type="submit" class="btn btn-primary" id="da-dn-ok">Anlegen</button></footer>
+        </form>
+      </dialog>
+
+      <dialog class="bg-dialog" id="da-dialog-loeschen" aria-labelledby="da-dl-titel" aria-describedby="da-dl-text">
+        <form method="dialog" class="bg-dialog-form" id="da-form-loeschen">
+          <header><h2 id="da-dl-titel">Wirklich löschen?</h2><button type="button" class="bg-x" data-schliessen aria-label="Schließen">✕</button></header>
+          <div class="bg-dialog-inhalt">
+            <div id="da-dl-text" class="da-dl-text"></div>
+            <p class="bg-fehler" id="da-dl-fehler" role="alert" hidden></p>
+          </div>
+          <footer><button type="button" class="btn" data-schliessen>Abbrechen</button><button type="submit" class="btn btn-danger" id="da-dl-ok">Endgültig löschen</button></footer>
+        </form>
+      </dialog>
+
+      <dialog class="bg-dialog" id="da-dialog-schreiben" aria-labelledby="da-ds-titel">
+        <form method="dialog" class="bg-dialog-form" id="da-form-schreiben">
+          <header><h2 id="da-ds-titel">Schreiben als root erlauben?</h2><button type="button" class="bg-x" data-schliessen aria-label="Schließen">✕</button></header>
+          <div class="bg-dialog-inhalt">
+            <p>Als Superadmin arbeitest du hier als root: Hochladen, Umbenennen und Löschen wirken auf den ganzen Server und lassen sich nicht rückgängig machen.</p>
+            <ul class="da-liste-punkte">
+              <li>Systemordner wie /etc, /boot, /usr, /proc, /sys, /dev und /var/lib bleiben nur lesbar.</li>
+              <li>Die erste Ebene (z. B. /home) und Home-Ordner selbst lassen sich nicht löschen oder umbenennen.</li>
+              <li>Geheimnis-Dateien (Schlüssel, .env, Passwort-Dateien) bleiben verborgen und gesperrt.</li>
+              <li>Neue Dateien bekommen den Besitzer des Ordners.</li>
+            </ul>
+            <p>Der Schreibmodus gilt nur für diesen Tab, bis du ihn beendest.</p>
+          </div>
+          <footer><button type="button" class="btn" data-schliessen>Abbrechen</button><button type="submit" class="btn btn-danger">Schreiben erlauben</button></footer>
+        </form>
+      </dialog>
+
+      <dialog class="bg-dialog da-dialog-detail" id="da-dialog-detail" aria-labelledby="da-dd-titel">
+        <div class="bg-dialog-form">
+          <header><h2 id="da-dd-titel">Details</h2><button type="button" class="bg-x" data-schliessen aria-label="Schließen">✕</button></header>
+          <div class="bg-dialog-inhalt" id="da-dd-inhalt"></div>
+        </div>
+      </dialog>
+      <iframe name="da-laden" id="da-laden" title="Herunterladen" hidden tabindex="-1"></iframe>
     </div>
 
     <!-- ══════════ ANGRIFFE (Angriffs-Radar, seit 3.6.0) ══════════ -->
@@ -2046,15 +2152,16 @@
 <script src="/icons/himmel.js" defer></script>
 <script src="/graph.js?v=3.14.0"></script>
 <script src="/bewegung.js?v=3.10.0"></script>
-<script src="/app.js?v=3.13.0"></script>
+<script src="/app.js?v=3.16.0"></script>
 <script src="/icons/passwort.js?v=1"></script>
 <script src="/konto.js?v=3.1.0"></script>
-<script src="/navigation.js?v=3.1.0"></script>
+<script src="/navigation.js?v=3.16.0"></script>
 <script src="/angriffe.js?v=3.10.0"></script>
 <script src="/benutzer.js?v=3.10.0"></script>
 <script src="/docker-live.js?v=3.9.0"></script>
 <script src="/terminal-tabs.js?v=3.10.0"></script>
-<script src="/hilfe.js?v=3.15.0"></script>
+<script src="/hilfe.js?v=3.16.0"></script>
+<script src="/dateien.js?v=3.16.0"></script>
 
 </body>
 </html>

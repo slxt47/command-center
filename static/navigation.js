@@ -255,7 +255,7 @@
   const BESCHR = {
     dashboard: 'CPU, RAM, Netzwerk, Datenträger – Graphen', startseite: 'Kacheln der eigenen Startseite',
     processes: 'Laufende Prozesse beenden', services: 'systemd-Dienste starten und stoppen', updates: 'Paket-Updates',
-    terminal: 'Shell auf dem Host', docker: 'Container, Images, Netzwerke, Stacks', vms: 'libvirt-VMs, Netze, ISOs',
+    terminal: 'Shell auf dem Host', dateien: 'Datei-Explorer: ansehen, hochladen, herunterladen', docker: 'Container, Images, Netzwerke, Stacks', vms: 'libvirt-VMs, Netze, ISOs',
     connections: 'SSH, VNC, RDP zu anderen Rechnern', browser: 'Isolierte Browser-Sitzungen',
     security: 'IDS, fail2ban, gesperrte IPs', angriffe: 'Angriffs-Radar: Scans, Logins, IDS', notifications: 'ntfy-Meldungen', users: 'Linux-Benutzer und Rollen',
     konten: 'Eingebettete Konten-Apps', codes: 'Zugangscodes', backups: 'Sicherungen', hilfe: 'Anleitung, Tastenkürzel, Rechte',

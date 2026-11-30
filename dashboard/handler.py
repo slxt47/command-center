@@ -31,6 +31,7 @@ from dashboard import rechte as _rechte
 from dashboard import termtabs as _termtabs
 from dashboard import schnellspeicher as _sp
 from dashboard import funktionen as _funktionen
+from dashboard import dateien as _dateien
 from dashboard.base import NOVNC_DIR, SPICE_DIR, STATIC_DIR, _ns
 from dashboard.browsers import _browser_mgr
 from dashboard.consoles import _console_url, _kasm_client_inject, _proxy_mgr, _vmkasm_mgr, _ws_handshake_response, _ws_owner_for, _ws_port_for, _ws_recv, _ws_register, _ws_send
@@ -959,6 +960,109 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         t.join(timeout=2)
         backend.close()
 
+    # ── Datei-Explorer (3.16.0, dashboard/dateien.py) ─────────────────────────
+
+    def _dateien_kontext(self):
+        """Kontext (Benutzer + Grenze) oder None nach gesendetem Fehler."""
+        if not _dateien.aktiv():
+            self.send_json({"error": "Der Datei-Explorer ist auf diesem Server abgeschaltet."}, 404)
+            return None
+        try:
+            return _dateien.Kontext(self._get_session_user(), self._is_superadmin())
+        except _dateien.DateiFehler as e:
+            self.send_json(*_dateien.antwort_fehler(e.code))
+            return None
+
+    def _dateien_herkunft_ok(self):
+        """Schreibende Anfragen nur von der eigenen Seite (zusätzlich zu SameSite=Strict)."""
+        herkunft = self.headers.get("Origin")
+        if herkunft and urlparse(herkunft).netloc != (self.headers.get("Host") or ""):
+            self.send_json({"error": "Fremde Herkunft"}, 403)
+            return False
+        return True
+
+    def _dateien_get(self, path, query):
+        ktx = self._dateien_kontext()
+        if not ktx:
+            return
+        q = parse_qs(query)
+        pfad = q.get("pfad", [""])[0]
+        try:
+            if path == "/api/dateien/start":
+                self.send_json(_dateien.start(ktx))
+            elif path == "/api/dateien/liste":
+                self.send_json(_dateien.liste(ktx, pfad))
+            elif path == "/api/dateien/vorschau":
+                self.send_json(_dateien.vorschau(ktx, pfad))
+            elif path == "/api/dateien/bild":
+                _dateien.bild(self, ktx, pfad)
+            elif path == "/api/dateien/laden":
+                if _action_rate_limited("dateien-laden", client_ip(self), max_hits=120):
+                    self.send_json({"error": "Zu viele Aktionen — bitte kurz warten."}, 429)
+                    return
+                zip_ = q.get("zip", [""])[0] == "1"
+                _dateien.herunterladen(self, ktx, pfad, zip_ordner=zip_)
+                log_auth_event("DATEIEN", ktx.benutzer, client_ip(self), ("zip " if zip_ else "laden ") + pfad)
+            else:
+                self.send_json({"error": "Nicht gefunden"}, 404)
+        except _dateien.DateiFehler as e:
+            self.send_json(*_dateien.antwort_fehler(e.code))
+
+    def _dateien_hochladen(self, parsed, content_len):
+        """POST /api/dateien/hochladen?pfad=…&name=… – Body roh (nicht über das 10-MB-JSON-Limit, gestreamt)."""
+        if not self._is_authenticated():
+            self.send_json({"error": "Nicht authentifiziert"}, 401)
+            return
+        if self._require_superadmin() or not self._dateien_herkunft_ok():
+            return
+        # Eigener Kopf erzwingt bei Fremdseiten eine CORS-Vorabfrage, die do_OPTIONS nicht erlaubt
+        if self.headers.get("X-CC-Datei") != "1":
+            self.send_json({"error": "Kopfzeile X-CC-Datei fehlt"}, 400)
+            return
+        if _action_rate_limited("dateien", client_ip(self), max_hits=120):
+            self.send_json({"error": "Zu viele Aktionen — bitte kurz warten."}, 429)
+            return
+        ktx = self._dateien_kontext()
+        if not ktx:
+            return
+        q = parse_qs(parsed.query)
+        pfad, name = q.get("pfad", [""])[0], q.get("name", [""])[0]
+        try:
+            antwort = _dateien.hochladen(ktx, pfad, name, content_len, self.rfile)
+            log_auth_event("DATEIEN", ktx.benutzer, client_ip(self), "hochladen " + antwort["pfad"])
+            self.send_json(antwort)
+        except _dateien.DateiFehler as e:
+            self.send_json(*_dateien.antwort_fehler(e.code))
+
+    def _dateien_post(self, path, data):
+        if not self._dateien_herkunft_ok():
+            return
+        if "application/json" not in (self.headers.get("Content-Type") or ""):
+            self.send_json({"error": "JSON erwartet"}, 415)
+            return
+        if _action_rate_limited("dateien", client_ip(self), max_hits=120):
+            self.send_json({"error": "Zu viele Aktionen — bitte kurz warten."}, 429)
+            return
+        ktx = self._dateien_kontext()
+        if not ktx:
+            return
+        data = data if isinstance(data, dict) else {}
+        pfad, name = str(data.get("pfad") or ""), str(data.get("name") or "")
+        try:
+            if path == "/api/dateien/ordner":
+                antwort = _dateien.ordner_anlegen(ktx, pfad, name)
+            elif path == "/api/dateien/umbenennen":
+                antwort = _dateien.umbenennen(ktx, pfad, name)
+            elif path == "/api/dateien/loeschen":
+                antwort = _dateien.loeschen(ktx, pfad)
+            else:
+                self.send_json({"error": "Nicht gefunden"}, 404)
+                return
+            log_auth_event("DATEIEN", ktx.benutzer, client_ip(self), path.rsplit("/", 1)[-1] + " " + pfad + (" -> " + name if name else ""))
+            self.send_json(antwort)
+        except _dateien.DateiFehler as e:
+            self.send_json(*_dateien.antwort_fehler(e.code))
+
     # ── GET ──────────────────────────────────────────────────────────────────
 
     def do_DELETE(self):
@@ -1049,6 +1153,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 _vmname = parse_qs(parsed.query).get("name", [""])[0]
                 if self._vm_denied(_vmname):
                     return
+
+        if path.startswith("/api/dateien/"):
+            # Datei-Explorer (3.16.0) – Recht „dateien“ (rechte.recht_fuer); Grenze/Benutzer in dashboard/dateien.py
+            if self._require_superadmin():
+                return
+            self._dateien_get(path, parsed.query)
+            return
 
         if path == "/api/prefs":
             self.send_json(get_prefs(self._get_session_user()))
@@ -1778,6 +1889,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if content_len < 0:
             self.send_json({"error": "Ungültiger Content-Length-Header"}, 400)
             return
+        if path == "/api/dateien/hochladen":
+            self._dateien_hochladen(parsed, content_len)   # eigenes Limit, gestreamt (vor dem 10-MB-Body-Limit)
+            return
         if content_len > 10 * 1024 * 1024:   # 10 MB Obergrenze gegen Speicher-DoS
             self.send_json({"error": "Request-Body zu groß"}, 413)
             return
@@ -2000,6 +2114,11 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                                          "beginnen (z. B. meinevm-data)"}, 403)
                 return
 
+        if path.startswith("/api/dateien/"):
+            # Datei-Explorer (3.16.0) – Recht „dateien.schreiben“; Herkunft, JSON und Drossel in _dateien_post
+            if self._require_superadmin(): return
+            self._dateien_post(path, data)
+            return
         if path.startswith("/api/terminal/tabs/"):
             # Terminal-Tabs (3.9.0) – Recht „terminal“ (Gate _require_superadmin unten ist rechte-fähig)
             if self._require_superadmin(): return

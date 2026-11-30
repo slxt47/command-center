@@ -12,7 +12,8 @@ nutzt, legt /data/funktionen.json an (Beispiel: config/funktionen.beispiel.json)
   "automationen": {"url": "https://n8n.example.org"},    Seite „Automationen“ (braucht /data/n8n-api-key)
   "profilbild_ebenen": false,                             zusätzliches Profilbild „Ebenen“ (eigene Grafik unter static/icons/profil)
   "iso_verzeichnisse": ["/var/lib/libvirt/images"],       Ziel für ISO-Downloads (erstes beschreibbares)
-  "ntfy_senden": "/pfad/zu/ntfy-send.sh"                  Push bei Passwort-Ereignissen (optional)
+  "ntfy_senden": "/pfad/zu/ntfy-send.sh",                 Push bei Passwort-Ereignissen (optional)
+  "dateien": false                                        Datei-Explorer abschalten (Standard: an, 3.16.0)
 }
 Eingebettete Apps laufen nur lokal (127.0.0.1:<port>); „host“ ist der Host-Header, den die App erwartet.
 """
@@ -98,5 +99,6 @@ def oeffentlich(data_dir="/data"):
         "startseite": st if st and os.path.exists(os.path.join(data_dir, "startseite-token")) else None,
         "automationen": au if au and os.path.exists(os.path.join(data_dir, "n8n-api-key")) else None,
         # true oder Beschriftung (z. B. "slxt.dev")
+        "dateien": wert("dateien", True) is not False,
         "profilbild_ebenen": wert("profilbild_ebenen", False) if isinstance(wert("profilbild_ebenen", False), str) else bool(wert("profilbild_ebenen", False)),
     }

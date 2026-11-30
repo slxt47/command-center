@@ -1,5 +1,20 @@
 # Änderungen
 
+## 3.16.0 – 2026-11-30 · Datei-Explorer
+
+- **Neue Seite „Dateien“** (System): Ordner durchblättern mit Brotkrumen, Sortieren nach Name/Größe/Datum, versteckte
+  Dateien ein/aus, Suche im Ordner, Details (Größe, Besitzer, Rechte, Datum, Verknüpfungsziel). Vorschau für Text/Code
+  (erste 512 KB, Binärerkennung) und Bilder; Herunterladen von Dateien und Ordnern als Zip; Hochladen (Knopf oder
+  Ziehen, mit Fortschritt, nie überschreibend), neuer Ordner, Umbenennen, Löschen mit Bestätigung. Tastatur, Handy
+  (Details als Blatt), hell/dunkel, Deutsch/Englisch/Spanisch.
+- **Jeder Benutzer sieht nur sein Home-Verzeichnis** – der Server greift dabei als sein Linux-Benutzer zu
+  (`setpriv --no-new-privs`, wie die Terminal-Tabs), Verknüpfungen aus dem Home hinaus werden abgelehnt.
+  **Superadmins** sehen den ganzen Server; Schreiben erst nach „Schreiben erlauben“, Systemordner bleiben nur lesbar,
+  Geheimnis-Dateien (Schlüssel, `.env`, shadow …) werden nicht gezeigt.
+- Neue Rechte **Dateien ansehen** und **Dateien ändern** (26 statt 24); bestehende Installationen bekommen beide
+  einmalig für „Alle Angemeldeten“. Abschaltbar mit `"dateien": false` in `funktionen.json`; Grenzen über
+  `DASH_DATEIEN_UPLOAD_MB` (100) und `DASH_DATEIEN_ZIP_MB` (1024). Siehe [docs/dateien.md](docs/dateien.md).
+
 ## 3.15.4 – 2026-11-20 · Fehler aus dem Komplett-Test
 
 - **Zugriff aus dem Netz ging nicht:** `docker-compose.yml` band das Command Center fest an `127.0.0.1`, auch bei `--lan`/`--erlaubte-netze`. Die Lauschadresse steht jetzt als `DASH_HOST` in `.env`; der Installer setzt sie passend zu `DASHBOARD_ALLOWED_NETS` (nur lokal → `127.0.0.1`, sonst `0.0.0.0`), ohne Eintrag bleibt es sicher bei `127.0.0.1`.

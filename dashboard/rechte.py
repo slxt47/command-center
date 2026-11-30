@@ -32,6 +32,8 @@ RECHTE = [
     ("browser",              "Zugriff",    "Browser-Sitzungen",        "Eigene Browser im Command Center starten", False),
     ("verbindungen",         "Zugriff",    "Verbindungen",             "Eigene SSH-/RDP-Verbindungen anlegen und öffnen", False),
     ("vms.eigene",           "Zugriff",    "Eigene virtuelle Maschinen", "VMs anlegen und eigene VMs bedienen (früher „Admin“)", False),
+    ("dateien",              "Zugriff",    "Dateien ansehen",          "Datei-Explorer: eigenes Home-Verzeichnis ansehen und herunterladen (als eigener Linux-Benutzer)", False),
+    ("dateien.schreiben",    "Zugriff",    "Dateien ändern",           "Im eigenen Home hochladen, Ordner anlegen, umbenennen, löschen", False),
     ("prozesse.sehen",       "System",     "Prozesse ansehen",         "Seite Prozesse", False),
     ("prozesse.beenden",     "System",     "Prozesse beenden",         "Beliebige Prozesse auf dem Server beenden", True),
     ("dienste.sehen",        "System",     "Dienste ansehen",          "Seite Dienste (systemd)", False),
@@ -48,7 +50,7 @@ RECHTE = [
     ("benutzer.sehen",       "Sicherheit", "Benutzer ansehen",         "Benutzerliste und Gruppen", False),
     ("benutzer.verwalten",   "Sicherheit", "Benutzer verwalten",       "Benutzer anlegen/löschen und Gruppen zuweisen (nur Gruppen mit eigenen Rechten, keine Passwörter)", True),
     ("startseite",           "Werkzeuge",  "Mein Dashboard bearbeiten", "Kacheln der eigenen Startseite", False),
-    ("automationen",         "Werkzeuge",  "Automationen",             "n8n-Workflows und Ben (Server-Arzt)", False),
+    ("automationen",         "Werkzeuge",  "Automationen",             "n8n-Workflows und Jarvis (Server-Arzt)", False),
     ("werkzeuge",            "Werkzeuge",  "IT-Tools",                 "Eingebettete IT-Tools", False),
     ("backups",              "Werkzeuge",  "Backups",                  "Sicherungen ansehen und wiederherstellen", True),
     ("konten",               "Werkzeuge",  "Konten",                   "Gespeicherte Zugänge (Konten-Übersicht)", True),
@@ -62,10 +64,11 @@ SEITEN = {"processes": "prozesse.sehen", "services": "dienste.sehen", "updates":
           "docker": "docker.sehen", "vms": "vms.eigene", "connections": "verbindungen", "browser": "browser",
           "security": "sicherheit.sehen", "angriffe": "sicherheit.sehen", "notifications": "benachrichtigungen",
           "users": "benutzer.sehen", "startseite": "startseite", "automationen": "automationen", "werkzeuge": "werkzeuge",
-          "backups": "backups", "konten": "konten", "codes": "codes"}
+          "backups": "backups", "konten": "konten", "codes": "codes", "dateien": "dateien"}
 
 VORLAGEN = {
-    "alle": ("Alle Angemeldeten", "Gilt automatisch für jeden, der sich anmelden kann.", ["browser", "verbindungen"]),
+    "alle": ("Alle Angemeldeten", "Gilt automatisch für jeden, der sich anmelden kann.",
+             ["browser", "verbindungen", "dateien", "dateien.schreiben"]),
     "beobachter": ("Beobachter", "Darf überall hineinschauen, aber nichts ändern.",
                    ["prozesse.sehen", "dienste.sehen", "updates.sehen", "docker.sehen", "sicherheit.sehen", "benachrichtigungen"]),
     "docker-betreuer": ("Docker-Betreuer", "Container ansehen und neu starten – z. B. wenn eine Seite hängt.",
@@ -85,7 +88,7 @@ _ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 # ---------------------------------------------------------------- Speicher
 def _leer():
     return {"gruppen": {k: {"name": n, "beschreibung": b, "rechte": list(r)} for k, (n, b, r) in VORLAGEN.items()},
-            "mitglieder": {}, "angelegt": int(time.time())}
+            "mitglieder": {}, "angelegt": int(time.time()), "nachgeruestet": list(NACHRUESTEN)}
 
 
 def _laden():
@@ -95,11 +98,33 @@ def _laden():
         d.setdefault("gruppen", {}).setdefault("alle", {"name": VORLAGEN["alle"][0], "beschreibung": VORLAGEN["alle"][1],
                                                         "rechte": list(VORLAGEN["alle"][2])})
         d.setdefault("mitglieder", {})
+        _nachruesten(d)
         return d
     except FileNotFoundError:
         return _leer()
     except Exception:
         return _leer()
+
+
+# Neue Rechte, die bestehende Installationen einmalig für „Alle Angemeldeten“ bekommen (danach frei änderbar)
+NACHRUESTEN = {"dateien-3.16": ["dateien", "dateien.schreiben"]}
+
+
+def _nachruesten(d):
+    erledigt = d.setdefault("nachgeruestet", [])
+    neu = False
+    for k, rechte in NACHRUESTEN.items():
+        if k in erledigt:
+            continue
+        alle = d["gruppen"]["alle"].setdefault("rechte", [])
+        alle.extend(r for r in rechte if r not in alle)
+        erledigt.append(k)
+        neu = True
+    if neu:
+        try:
+            _speichern(d)
+        except OSError:
+            pass
 
 
 def _speichern(d):
@@ -174,6 +199,7 @@ def recht_fuer(methode, pfad, query=""):
         if p in ("/api/users", "/api/gruppen") or p.startswith("/api/user"): return "benutzer.sehen"
         if p.startswith("/api/startseite"): return "startseite"
         if p.startswith("/api/automationen"): return "automationen"
+        if p.startswith("/api/dateien/"): return "dateien"
         if p == "/api/einbettung":
             m = re.search(r"(?:^|&)app=([a-z]+)", query or "")
             from dashboard import funktionen
@@ -190,6 +216,7 @@ def recht_fuer(methode, pfad, query=""):
     if p in ("/api/user/create", "/api/user/delete", "/api/user/update", "/api/user/gruppen"): return "benutzer.verwalten"
     if p.startswith("/api/startseite"): return "startseite"
     if p.startswith("/api/automationen"): return "automationen"
+    if p.startswith("/api/dateien/"): return "dateien.schreiben"
     return None
 
 

@@ -3,7 +3,7 @@
 | Teil | Wo |
 |---|---|
 | Server | `server.py`, `dashboard/*.py` (Python-Standardbibliothek, `http.server`; optional `psycopg2`) |
-| Oberfläche | `static/index.html`, `static/app.js` + Module (`angriffe.js`, `benutzer.js`, `terminal-tabs.js`, `hilfe.js`, `bewegung.js`, `graph.js` …), `static/ui.css` |
+| Oberfläche | `static/index.html`, `static/app.js` + Module (`angriffe.js`, `benutzer.js`, `dateien.js`, `terminal-tabs.js`, `hilfe.js`, `bewegung.js`, `graph.js` …), `static/ui.css` |
 | Rechte | `dashboard/rechte.py` – **neue Endpunkte in `recht_fuer()` eintragen**, sonst nur für Superadmins |
 | Schutz-Paket | `schutz/` (Bash/Python, systemd, fail2ban) |
 | Image | `Dockerfile` (Debian bookworm, KasmVNC für VM-Konsolen) |

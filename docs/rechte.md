@@ -9,7 +9,7 @@ Anmelden kann sich jeder **Linux-Benutzer** des Servers. Was er sieht und darf, 
 
 | Bereich | Rechte (⚠ = kritisch) |
 |---|---|
-| Zugriff | Browser-Sitzungen, Verbindungen, Eigene virtuelle Maschinen |
+| Zugriff | Browser-Sitzungen, Verbindungen, Eigene virtuelle Maschinen, Dateien ansehen, Dateien ändern |
 | System | Prozesse ansehen, ⚠ Prozesse beenden, Dienste ansehen, ⚠ Dienste steuern, Updates ansehen, ⚠ Updates installieren, ⚠ Server-Terminal |
 | Container | Docker ansehen, Container starten/stoppen, ⚠ Docker verwalten |
 | Sicherheit | Sicherheit ansehen, IPs sperren/entsperren, Benachrichtigungen, Benutzer ansehen, ⚠ Benutzer verwalten |
@@ -32,3 +32,5 @@ Benutzerpflege · Werkzeuge · Tresor – änderbar, eigene anlegbar (nur Supera
 - **Dienstkonten** (UID ≥ 60000) sind geschützt.
 - **Terminal ohne Root:** Nicht-Superadmins bekommen die Shell als eigener Benutzer mit `no_new_privs` – `sudo`/`su`
   wirken nicht. Zusätzlich empfehlenswert: `su` nur für die sudo-Gruppe (`auth required pam_wheel.so group=sudo` in `/etc/pam.d/su`).
+- **Dateien nur im eigenen Home:** Der Datei-Explorer greift für Nicht-Superadmins als deren Linux-Benutzer zu (ebenfalls
+  `no_new_privs`) und lässt keine Pfade außerhalb des Home zu – auch nicht über Verknüpfungen. Siehe [Dateien](dateien.md).

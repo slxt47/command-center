@@ -36,6 +36,14 @@
       <li><b>Ziehen</b> verschiebt Tabs; der Knopf neben „+“ stellt die Tabs <b>seitlich</b> (wird pro Benutzer gespeichert).</li>
       <li><b>Wer nicht Superadmin ist</b>, bekommt die Shell als eigener Linux-Benutzer – ohne <code>sudo</code>/<code>su</code> (technisch gesperrt).</li>
       <li>Kopieren: ${K('Strg')} + ${K('⇧')} + ${K('C')}, Einfügen: ${K('Strg')} + ${K('⇧')} + ${K('V')}.</li></ul>`],
+    ['dateien', 'Dateien (Datei-Explorer)', ['dateien'], `
+      <p>Dateien am Server ansehen, herunterladen und – mit Recht „Dateien ändern“ – hochladen, Ordner anlegen, umbenennen und löschen.</p>
+      <ul><li><b>Wer was sieht:</b> Benutzer ohne Superadmin-Rolle sehen <b>nur ihr eigenes Home-Verzeichnis</b>. Der Server greift dabei als ihr Linux-Benutzer zu – was die Dateirechte verbieten, geht auch hier nicht; Verknüpfungen aus dem Home hinaus werden nicht geöffnet.</li>
+      <li><b>Superadmins</b> sehen den ganzen Server. Schreiben erst nach „Schreiben erlauben“ (gilt für den Tab); Systemordner (<code>/etc</code>, <code>/usr</code>, <code>/boot</code> …) bleiben nur lesbar, Geheimnis-Dateien (Schlüssel, <code>.env</code>, shadow) werden nicht gezeigt.</li>
+      <li><b>Vorschau</b> für Text (erste 512 KB) und Bilder; HTML und SVG werden nie angezeigt, nur heruntergeladen. Ordner lassen sich als Zip laden.</li>
+      <li>Hochladen per Knopf oder Ziehen auf die Liste; vorhandene Dateien werden nie überschrieben. Löschen fragt immer nach.</li></ul>
+      <table><tr><td>${K('↑')} ${K('↓')}</td><td>Eintrag wählen</td></tr><tr><td>${K('Enter')}</td><td>öffnen</td></tr>
+      <tr><td>${K('⌫')}</td><td>Ordner hoch</td></tr><tr><td>${K('F2')} / ${K('Entf')}</td><td>umbenennen / löschen</td></tr><tr><td>${K('/')}</td><td>im Ordner suchen</td></tr></table>`],
     ['docker', 'Docker', ['docker', 'docker-detail'], `
       <ul><li><b>Container:</b> Status, Live-CPU/RAM, Start/Stopp/Neustart, Logs (live), Konsole, Dateien, Prozesse, Inspect.</li>
       <li><b>Container öffnen</b> zeigt oben vier Live-Kacheln (jede Sekunde) und im Tab „Stats“ Graphen der letzten 5 Minuten.</li>
@@ -60,7 +68,7 @@
       <li>Normaler Verkehr wird nicht gespeichert, nur Versuche (90 Tage).</li></ul>`, 'angriffe'],
     ['benutzer', 'Benutzer, Gruppen & Rechte', ['users'], `
       <p>Rechte vergibst du über <b>Gruppen</b>; ein Benutzer kann in mehreren sein. Ansicht „Übersicht“ zeigt als Tabelle, wer was darf.</p>
-      <ul><li><b>24 Rechte</b> in fünf Bereichen; mit ⚠ markierte sind kritisch (praktisch Root oder Zugang zu Geheimnissen).</li>
+      <ul><li><b>26 Rechte</b> in fünf Bereichen; mit ⚠ markierte sind kritisch (praktisch Root oder Zugang zu Geheimnissen).</li>
       <li><b>Vorlagen:</b> Beobachter, Docker-Betreuer, Docker-Admin, System-Admin, Sicherheit, VM-Nutzer, Benutzerpflege, Werkzeuge, Tresor, „Alle Angemeldeten“.</li>
       <li><b>Passwörter anderer Benutzer</b> setzt nur der <b>Inhaber</b> (ein festgelegter Superadmin).</li>
       <li>„Benutzerpflege“ darf nur Gruppen vergeben, deren Rechte sie selbst hat. Dienstkonten von Programmen sind geschützt.</li>

@@ -25,7 +25,8 @@ A license key is required: [lizenz.slxt.dev](https://lizenz.slxt.dev).</sub>
 | **Docker** | Container, Images, Netze, Volumes, Compose-Stacks; Live-Messwerte jede Sekunde, Logs, Konsole, Dateien |
 | **Virtuelle Maschinen** | libvirt/KVM: anlegen, Konsole im Browser (VNC/SPICE), Snapshots, Geräte, Netze, ISOs |
 | **Terminal** | Mehrere Tabs, die weiterlaufen, bis du sie schließt – auch über Neustarts. Anheften, verschieben, seitliche Tabs |
-| **Benutzer & Rechte** | 24 Rechte, Gruppen-Vorlagen, Übersicht „Wer darf was?“. Nicht-Superadmins bekommen eine Shell ohne `sudo`/`su` |
+| **Dateien** | Datei-Explorer mit Vorschau, Hoch- und Herunterladen (Ordner als Zip). Jeder Benutzer sieht nur sein Home – als sein eigener Linux-Benutzer; Superadmins den ganzen Server |
+| **Benutzer & Rechte** | 26 Rechte, Gruppen-Vorlagen, Übersicht „Wer darf was?“. Nicht-Superadmins bekommen eine Shell ohne `sudo`/`su` |
 | **Sicherheit** | fail2ban + Suricata-IDS, gesperrte IPs, Meldungen, **Angriffs-Radar** mit automatischer Sperre von Scannern |
 | **Bedienung** | Deutsch, Englisch, Spanisch, Hell/Dunkel, Handy bis Desktop, ⌘K-Suche, Tastenkürzel, eingebaute Hilfe (`?`), Bewegung reduzierbar |
 
@@ -84,6 +85,7 @@ Ohne `curl | bash`: `git clone https://github.com/slxt47/command-center && cd co
 | [Installation & Update](docs/installation.md) | alle Optionen, Reverse-Proxy, Cloudflare Tunnel, Deinstallation |
 | [Konfiguration](docs/konfiguration.md) | `dashboard.env`, Zugriff, Ports, Superadmins, Inhaber |
 | [Benutzer & Rechte](docs/rechte.md) | Rechte, Gruppen, Inhaber, Terminal ohne Root |
+| [Dateien](docs/dateien.md) | Datei-Explorer: wer was sieht, Superadmin-Schreibschutz, Sicherheitsmodell |
 | [Schutz-Paket & Angriffs-Radar](docs/schutz.md) | fail2ban, IDS, automatische Sperren |
 | [Lizenz](docs/lizenz.md) | Schlüssel anfragen, eintragen, Ablauf |
 | [Optionale Funktionen](docs/funktionen.md) | eingebettete Apps, eigene Startseite, n8n (`funktionen.json`) |
